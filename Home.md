@@ -1,218 +1,22 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hindi SLM MVP Design Specification</title>
-  <style>
-    body {
-      font-family: Arial, Helvetica, sans-serif;
-      line-height: 1.6;
-      color: #1f2937;
-      background: #ffffff;
-      margin: 0;
-      padding: 0;
-    }
+# Hindi SLM MVP Design Specification
 
-    .container {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 32px;
-    }
+## Document Purpose
 
-    h1, h2, h3, h4 {
-      color: #111827;
-      line-height: 1.25;
-    }
+This document defines the MVP design for building a Hindi Small Language Model lifecycle across four independent but connected workstreams:
 
-    h1 {
-      font-size: 34px;
-      border-bottom: 3px solid #2563eb;
-      padding-bottom: 12px;
-      margin-bottom: 24px;
-    }
+1. Data ingestion and corpus management
+2. Tokenizer training and publishing
+3. Hindi SLM training, validation, and model saving
+4. Model API deployment and Streamlit testing application
 
-    h2 {
-      font-size: 26px;
-      margin-top: 44px;
-      border-bottom: 1px solid #d1d5db;
-      padding-bottom: 8px;
-    }
+The MVP intentionally avoids heavy data governance. However, it still keeps minimum metadata and reproducibility controls so that the corpus, tokenizer, model, and deployment artifacts can be rebuilt and validated.
 
-    h3 {
-      font-size: 21px;
-      margin-top: 32px;
-    }
+---
 
-    h4 {
-      font-size: 17px;
-      margin-top: 24px;
-    }
+# 0. End-to-End MVP Architecture
 
-    p {
-      margin: 10px 0;
-    }
-
-    ul, ol {
-      margin-top: 8px;
-      margin-bottom: 16px;
-    }
-
-    li {
-      margin-bottom: 6px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 16px 0 28px 0;
-      font-size: 14px;
-    }
-
-    th {
-      background: #f3f4f6;
-      color: #111827;
-      text-align: left;
-      font-weight: 700;
-    }
-
-    th, td {
-      border: 1px solid #d1d5db;
-      padding: 10px 12px;
-      vertical-align: top;
-    }
-
-    code {
-      background: #f3f4f6;
-      padding: 2px 5px;
-      border-radius: 4px;
-      font-family: Consolas, Monaco, monospace;
-      font-size: 13px;
-    }
-
-    pre {
-      background: #111827;
-      color: #f9fafb;
-      padding: 18px;
-      border-radius: 8px;
-      overflow-x: auto;
-      font-size: 13px;
-      line-height: 1.5;
-      margin: 16px 0 28px 0;
-    }
-
-    pre code {
-      background: transparent;
-      padding: 0;
-      color: inherit;
-    }
-
-    .callout {
-      background: #eff6ff;
-      border-left: 5px solid #2563eb;
-      padding: 14px 18px;
-      margin: 20px 0;
-      border-radius: 6px;
-    }
-
-    .warning {
-      background: #fff7ed;
-      border-left: 5px solid #f97316;
-      padding: 14px 18px;
-      margin: 20px 0;
-      border-radius: 6px;
-    }
-
-    .success {
-      background: #ecfdf5;
-      border-left: 5px solid #10b981;
-      padding: 14px 18px;
-      margin: 20px 0;
-      border-radius: 6px;
-    }
-
-    .toc {
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      padding: 20px;
-      border-radius: 8px;
-      margin-bottom: 32px;
-    }
-
-    .toc a {
-      color: #2563eb;
-      text-decoration: none;
-    }
-
-    .toc a:hover {
-      text-decoration: underline;
-    }
-
-    .section-label {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: #2563eb;
-      background: #eff6ff;
-      padding: 4px 8px;
-      border-radius: 999px;
-      margin-bottom: 8px;
-    }
-
-    @media print {
-      body {
-        font-size: 12px;
-      }
-
-      .container {
-        max-width: none;
-        padding: 20px;
-      }
-
-      pre {
-        white-space: pre-wrap;
-      }
-
-      h2 {
-        page-break-before: always;
-      }
-    }
-  </style>
-</head>
-
-<body>
-  <div class="container">
-
-    <h1>Hindi SLM MVP Design Specification</h1>
-
-    <div class="callout">
-      <p>
-        This document defines the MVP design for building a Hindi Small Language Model lifecycle across four connected workstreams:
-        data ingestion, tokenizer training, SLM training, and API deployment.
-      </p>
-    </div>
-
-    <div class="toc">
-      <h2>Table of Contents</h2>
-      <ol>
-        <li><a href="#end-to-end-architecture">End-to-End MVP Architecture</a></li>
-        <li><a href="#doc1">Design Document 1: Data Ingestion and Corpus Management</a></li>
-        <li><a href="#doc2">Design Document 2: Tokenizer Training and Publishing</a></li>
-        <li><a href="#doc3">Design Document 3: Hindi SLM Training, Validation, and Model Saving</a></li>
-        <li><a href="#doc4">Design Document 4: Model API Deployment and Streamlit Testing App</a></li>
-        <li><a href="#openai-validation">OpenAI as External Validation Partner</a></li>
-        <li><a href="#artifact-registry">End-to-End Artifact Registry</a></li>
-        <li><a href="#roadmap">MVP Roadmap</a></li>
-        <li><a href="#decisions">Key Design Decisions</a></li>
-        <li><a href="#success-criteria">MVP Success Criteria</a></li>
-      </ol>
-    </div>
-
-    <section id="end-to-end-architecture">
-      <h2>0. End-to-End MVP Architecture</h2>
-
-      <pre><code>PDF / Web / Existing Hindi Corpus / Synthetic Hindi Corpus
+```text
+PDF / Web / Existing Hindi Corpus / Synthetic Hindi Corpus
         ↓
 Data Ingestion + Extraction + Cleaning
         ↓
@@ -232,153 +36,100 @@ Saved Model Artifact
         ↓
 FastAPI / vLLM API Deployment
         ↓
-Streamlit Testing App</code></pre>
+Streamlit Testing App
+```
 
-      <p>
-        The MVP intentionally avoids heavy data governance. However, it still keeps minimum metadata and reproducibility controls so that the corpus, tokenizer, model, and deployment artifacts can be rebuilt and validated.
-      </p>
-    </section>
+---
 
-    <section id="doc1">
-      <h2>1. Design Document: Data Ingestion and Corpus Management</h2>
+# 1. Design Document: Data Ingestion and Corpus Management
 
-      <h3>1.1 Objective</h3>
-      <p>Build a clean, large Hindi text corpus that can be used for:</p>
+## 1.1 Objective
 
-      <ol>
-        <li>Tokenizer training</li>
-        <li>SLM pretraining</li>
-        <li>Validation split creation</li>
-        <li>Future instruction-tuning dataset creation</li>
-        <li>Synthetic data augmentation</li>
-        <li>Quality benchmarking</li>
-      </ol>
+Build a clean, large Hindi text corpus that can be used for:
 
-      <p>The MVP corpus should be simple, structured, reproducible, and easy to expand.</p>
+1. Tokenizer training
+2. SLM pretraining
+3. Validation split creation
+4. Future instruction-tuning dataset creation
+5. Synthetic data augmentation
+6. Quality benchmarking
 
-      <h3>1.2 MVP Corpus Strategy</h3>
+The MVP corpus should be simple, structured, reproducible, and easy to expand.
 
-      <p>The corpus should not be fully synthetic. Synthetic data is useful, but it should not be the main pretraining corpus.</p>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Corpus Type</th>
-            <th>Suggested Share</th>
-            <th>Purpose</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Real Hindi text</td>
-            <td>70–85%</td>
-            <td>Ground model in natural Hindi</td>
-          </tr>
-          <tr>
-            <td>Extracted PDF text</td>
-            <td>10–20%</td>
-            <td>Formal Hindi, educational Hindi, long-form prose</td>
-          </tr>
-          <tr>
-            <td>Synthetic Hindi text</td>
-            <td>5–15%</td>
-            <td>Style balancing, grammar examples, controlled Q&amp;A, simple stories</td>
-          </tr>
-        </tbody>
-      </table>
+## 1.2 MVP Corpus Strategy
 
-      <div class="warning">
-        <p>
-          Synthetic data should be used for augmentation, not as the full base corpus.
-        </p>
-      </div>
+The corpus should not be fully synthetic. Synthetic data is useful, but it should not be the main pretraining corpus.
 
-      <h3>1.3 Why Synthetic Data Should Not Be the Full Corpus</h3>
+| Corpus Type | Suggested Share | Purpose |
+|---|---:|---|
+| Real Hindi text | 70–85% | Ground model in natural Hindi |
+| Extracted PDF text | 10–20% | Formal Hindi, educational Hindi, long-form prose |
+| Synthetic Hindi text | 5–15% | Style balancing, grammar examples, controlled Q&A, simple stories |
 
-      <p>If the SLM is trained mostly on generated text, it may learn:</p>
+Synthetic data should be used for augmentation, not as the full base corpus.
 
-      <ol>
-        <li>The teacher model’s writing style</li>
-        <li>Repetitive structure</li>
-        <li>Hallucinated facts</li>
-        <li>Unnatural Hindi patterns</li>
-        <li>Over-polished formal Hindi</li>
-        <li>Limited vocabulary diversity</li>
-        <li>Hidden biases of the teacher model</li>
-      </ol>
+---
 
-      <pre><code>Use real Hindi text as the foundation.
+## 1.3 Why Synthetic Data Should Not Be the Full Corpus
+
+If the SLM is trained mostly on generated text, it may learn:
+
+1. The teacher model’s writing style
+2. Repetitive structure
+3. Hallucinated facts
+4. Unnatural Hindi patterns
+5. Over-polished formal Hindi
+6. Limited vocabulary diversity
+7. Hidden biases of the teacher model
+
+```text
+Use real Hindi text as the foundation.
 Use synthetic Hindi text as a controlled supplement.
-Use OpenAI or other strong models for validation and augmentation, not as the only data source.</code></pre>
+Use OpenAI or other strong models for validation and augmentation, not as the only data source.
+```
 
-      <h3>1.4 Recommended Data Sources for MVP</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Source Category</th>
-            <th>Example Sources</th>
-            <th>Use</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Existing open Hindi corpus</td>
-            <td>AI4Bharat IndicCorp, public Hindi datasets</td>
-            <td>Base pretraining data</td>
-          </tr>
-          <tr>
-            <td>Hindi Wikipedia-style content</td>
-            <td>Encyclopedic Hindi</td>
-            <td>General knowledge and formal structure</td>
-          </tr>
-          <tr>
-            <td>Public Hindi PDFs</td>
-            <td>Books, reports, educational material, public-domain documents</td>
-            <td>Long-form Hindi</td>
-          </tr>
-          <tr>
-            <td>Government/public content</td>
-            <td>Hindi public information pages, reports, circulars</td>
-            <td>Formal administrative Hindi</td>
-          </tr>
-          <tr>
-            <td>Synthetic corpus</td>
-            <td>Teacher model generated Hindi</td>
-            <td>Controlled style and task augmentation</td>
-          </tr>
-          <tr>
-            <td>Conversational Hindi</td>
-            <td>Hindi dialogue datasets or generated dialogues</td>
-            <td>Future chat/instruction tuning</td>
-          </tr>
-        </tbody>
-      </table>
+## 1.4 Recommended Data Sources for MVP
 
-      <h3>1.5 PDF Data Sources</h3>
+| Source Category | Example Sources | Use |
+|---|---|---|
+| Existing open Hindi corpus | AI4Bharat IndicCorp, public Hindi datasets | Base pretraining data |
+| Hindi Wikipedia-style content | Encyclopedic Hindi | General knowledge and formal structure |
+| Public Hindi PDFs | Books, reports, educational material, public-domain documents | Long-form Hindi |
+| Government/public content | Hindi public information pages, reports, circulars | Formal administrative Hindi |
+| Synthetic corpus | Teacher model generated Hindi | Controlled style and task augmentation |
+| Conversational Hindi | Hindi dialogue datasets or generated dialogues | Future chat/instruction tuning |
 
-      <p>For MVP, collect textual Hindi PDFs from:</p>
+---
 
-      <ol>
-        <li>Hindi grammar books</li>
-        <li>School-level Hindi books</li>
-        <li>Public-domain Hindi literature</li>
-        <li>Government reports in Hindi</li>
-        <li>Public information documents</li>
-        <li>Agriculture, health, science, education, and social-awareness PDFs</li>
-        <li>Hindi essays and speeches</li>
-        <li>Children’s stories and simple prose</li>
-        <li>Hindi newspapers or magazine PDFs where usage is acceptable</li>
-        <li>Domain-specific PDFs if the SLM should specialize later</li>
-      </ol>
+## 1.5 PDF Data Sources
 
-      <p>For MVP, avoid scanned PDFs unless needed. Digital PDFs are easier to extract.</p>
+For MVP, collect textual Hindi PDFs from:
 
-      <h3>1.6 PDF Extraction Approach</h3>
+1. Hindi grammar books
+2. School-level Hindi books
+3. Public-domain Hindi literature
+4. Government reports in Hindi
+5. Public information documents
+6. Agriculture, health, science, education, and social-awareness PDFs
+7. Hindi essays and speeches
+8. Children’s stories and simple prose
+9. Hindi newspapers or magazine PDFs where usage is acceptable
+10. Domain-specific PDFs if the SLM should specialize later
 
-      <h4>Preferred Extraction Flow</h4>
+For MVP, avoid scanned PDFs unless needed. Digital PDFs are easier to extract.
 
-      <pre><code>PDF file
+---
+
+## 1.6 PDF Extraction Approach
+
+Preferred extraction flow:
+
+```text
+PDF file
   ↓
 Detect digital PDF vs scanned PDF
   ↓
@@ -395,11 +146,15 @@ Hindi quality filtering
   ↓
 Deduplication
   ↓
-Save as parquet and txt</code></pre>
+Save as parquet and txt
+```
 
-      <h3>1.7 Data Folder Structure</h3>
+---
 
-      <pre><code>data/
+## 1.7 Data Folder Structure
+
+```text
+data/
   raw/
     pdf/
     web/
@@ -434,11 +189,15 @@ Save as parquet and txt</code></pre>
   configs/
     ingestion_config.yaml
     cleaning_config.yaml
-    synthetic_generation_config.yaml</code></pre>
+    synthetic_generation_config.yaml
+```
 
-      <h3>1.8 Corpus Parquet Schema</h3>
+---
 
-      <pre><code>document_id           string
+## 1.8 Corpus Parquet Schema
+
+```text
+document_id           string
 source_type           string   # pdf, web, dataset, synthetic
 source_name           string
 source_url_or_path    string
@@ -456,214 +215,122 @@ teacher_model         string/null
 prompt_template_id    string/null
 validation_score      float/null
 accepted_or_rejected  string/null
-created_at            timestamp</code></pre>
+created_at            timestamp
+```
 
-      <h3>1.9 Minimum Metadata to Maintain</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Metadata</th>
-            <th>Why Required</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>source_type</td>
-            <td>To distinguish PDF, web, dataset, and synthetic text</td>
-          </tr>
-          <tr>
-            <td>source_name</td>
-            <td>To trace where text came from</td>
-          </tr>
-          <tr>
-            <td>document_id</td>
-            <td>To deduplicate and split properly</td>
-          </tr>
-          <tr>
-            <td>paragraph_id</td>
-            <td>To debug bad samples</td>
-          </tr>
-          <tr>
-            <td>quality_score</td>
-            <td>To filter poor text</td>
-          </tr>
-          <tr>
-            <td>synthetic marker</td>
-            <td>To prevent synthetic text from dominating</td>
-          </tr>
-          <tr>
-            <td>teacher_model</td>
-            <td>To trace generated samples</td>
-          </tr>
-          <tr>
-            <td>split name</td>
-            <td>To prevent train/test leakage</td>
-          </tr>
-        </tbody>
-      </table>
+## 1.9 Minimum Metadata to Maintain
 
-      <h3>1.10 Text Normalization Rules</h3>
+Even though heavy governance is out of scope for MVP, maintain basic metadata.
 
-      <ol>
-        <li>Unicode normalization</li>
-        <li>Whitespace cleanup</li>
-        <li>Repeated punctuation cleanup</li>
-        <li>Page header/footer removal</li>
-        <li>Page number removal</li>
-        <li>Broken line joining</li>
-        <li>Paragraph segmentation</li>
-        <li>Hindi punctuation normalization</li>
-        <li>Excessive symbol removal</li>
-        <li>Optional removal of URLs and emails</li>
-      </ol>
+| Metadata | Why Required |
+|---|---|
+| source_type | To distinguish PDF, web, dataset, and synthetic text |
+| source_name | To trace where text came from |
+| document_id | To deduplicate and split properly |
+| paragraph_id | To debug bad samples |
+| quality_score | To filter poor text |
+| synthetic marker | To prevent synthetic text from dominating |
+| teacher_model | To trace generated samples |
+| split name | To prevent train/test leakage |
 
-      <h3>1.11 Hindi Quality Filtering</h3>
+---
 
-      <p>
-        Do not blindly remove all English characters. Hindi text often contains English names, acronyms, brand names, units, dates, or technical words.
-      </p>
+## 1.10 Text Normalization Rules
 
-      <table>
-        <thead>
-          <tr>
-            <th>Check</th>
-            <th>Example Rule</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Devanagari ratio</td>
-            <td>Keep if Devanagari character ratio is above 70%</td>
-          </tr>
-          <tr>
-            <td>Minimum length</td>
-            <td>Remove lines below 20–30 characters</td>
-          </tr>
-          <tr>
-            <td>Maximum length</td>
-            <td>Split very long paragraphs</td>
-          </tr>
-          <tr>
-            <td>Repetition check</td>
-            <td>Remove repeated junk text</td>
-          </tr>
-          <tr>
-            <td>Language ID</td>
-            <td>Keep only Hindi-dominant text</td>
-          </tr>
-          <tr>
-            <td>Junk patterns</td>
-            <td>Remove page headers, page numbers, watermarks</td>
-          </tr>
-          <tr>
-            <td>Duplicate text</td>
-            <td>Exact hash and near-deduplication</td>
-          </tr>
-          <tr>
-            <td>Unicode validity</td>
-            <td>Remove broken encoding samples</td>
-          </tr>
-        </tbody>
-      </table>
+Apply the following normalization:
 
-      <h3>1.12 Deduplication Strategy</h3>
+1. Unicode normalization
+2. Whitespace cleanup
+3. Repeated punctuation cleanup
+4. Page header/footer removal
+5. Page number removal
+6. Broken line joining
+7. Paragraph segmentation
+8. Hindi punctuation normalization
+9. Excessive symbol removal
+10. Optional removal of URLs and emails
 
-      <table>
-        <thead>
-          <tr>
-            <th>Level</th>
-            <th>Method</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Exact deduplication</td>
-            <td>Hash normalized text</td>
-          </tr>
-          <tr>
-            <td>Paragraph deduplication</td>
-            <td>Hash paragraph-level text</td>
-          </tr>
-          <tr>
-            <td>Near deduplication</td>
-            <td>MinHash / SimHash</td>
-          </tr>
-        </tbody>
-      </table>
+---
 
-      <pre><code>Deduplicate before creating train, validation, and test splits.
-Do not allow the same document to appear in both training and validation/test.</code></pre>
+## 1.11 Hindi Quality Filtering
 
-      <h3>1.13 Synthetic Corpus Generation</h3>
+Do not blindly remove all English characters. Hindi text often contains English names, acronyms, brand names, units, dates, or technical words.
 
-      <p>Use teacher models to generate controlled Hindi text.</p>
+Use quality scoring instead.
 
-      <p>Possible teacher models:</p>
+| Check | Example Rule |
+|---|---|
+| Devanagari ratio | Keep if Devanagari character ratio is above 70% |
+| Minimum length | Remove lines below 20–30 characters |
+| Maximum length | Split very long paragraphs |
+| Repetition check | Remove repeated junk text |
+| Language ID | Keep only Hindi-dominant text |
+| Junk patterns | Remove page headers, page numbers, watermarks |
+| Duplicate text | Exact hash and near-deduplication |
+| Unicode validity | Remove broken encoding samples |
 
-      <ol>
-        <li>Open-source Indic model</li>
-        <li>Sarvam-style Indic model</li>
-        <li>Qwen-style multilingual model</li>
-        <li>Gemma-style multilingual model</li>
-        <li>OpenAI model for generation or validation if budget allows</li>
-      </ol>
+---
 
-      <pre><code>Use open-source teacher models for bulk generation.
-Use OpenAI for quality validation, scoring, and spot checks.</code></pre>
+## 1.12 Deduplication Strategy
 
-      <h3>1.14 Synthetic Generation Categories</h3>
+Use three levels of deduplication.
 
-      <table>
-        <thead>
-          <tr>
-            <th>Category</th>
-            <th>Example Prompt</th>
-            <th>Purpose</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Simple stories</td>
-            <td>कक्षा 5 के स्तर की सरल हिंदी कहानी लिखें।</td>
-            <td>Fluency</td>
-          </tr>
-          <tr>
-            <td>Educational paragraphs</td>
-            <td>जल चक्र को सरल हिंदी में समझाइए।</td>
-            <td>Explanatory Hindi</td>
-          </tr>
-          <tr>
-            <td>Grammar examples</td>
-            <td>कर्ता-क्रिया मेल के 20 उदाहरण दें।</td>
-            <td>Grammar</td>
-          </tr>
-          <tr>
-            <td>Dialogue</td>
-            <td>दो विद्यार्थियों के बीच पुस्तकालय पर संवाद लिखें।</td>
-            <td>Conversational Hindi</td>
-          </tr>
-          <tr>
-            <td>Rewriting</td>
-            <td>इस वाक्य को अधिक स्वाभाविक हिंदी में लिखें।</td>
-            <td>Style diversity</td>
-          </tr>
-          <tr>
-            <td>Summarization pairs</td>
-            <td>नीचे दिए गए अनुच्छेद का सरल सार लिखें।</td>
-            <td>Future instruction tuning</td>
-          </tr>
-          <tr>
-            <td>Domain paragraphs</td>
-            <td>कृषि, स्वास्थ्य, विज्ञान पर छोटे पैराग्राफ लिखें।</td>
-            <td>Topic diversity</td>
-          </tr>
-        </tbody>
-      </table>
+| Level | Method |
+|---|---|
+| Exact deduplication | Hash normalized text |
+| Paragraph deduplication | Hash paragraph-level text |
+| Near deduplication | MinHash / SimHash |
 
-      <h3>1.15 Synthetic Data Record Format</h3>
+Important:
 
-      <pre><code>{
+```text
+Deduplicate before creating train, validation, and test splits.
+Do not allow the same document to appear in both training and validation/test.
+```
+
+---
+
+## 1.13 Synthetic Corpus Generation
+
+Use teacher models to generate controlled Hindi text.
+
+Possible teacher models:
+
+1. Open-source Indic model
+2. Sarvam-style Indic model
+3. Qwen-style multilingual model
+4. Gemma-style multilingual model
+5. OpenAI model for generation or validation if budget allows
+
+Recommended use:
+
+```text
+Use open-source teacher models for bulk generation.
+Use OpenAI for quality validation, scoring, and spot checks.
+```
+
+---
+
+## 1.14 Synthetic Generation Categories
+
+| Category | Example Prompt | Purpose |
+|---|---|---|
+| Simple stories | “कक्षा 5 के स्तर की सरल हिंदी कहानी लिखें।” | Fluency |
+| Educational paragraphs | “जल चक्र को सरल हिंदी में समझाइए।” | Explanatory Hindi |
+| Grammar examples | “कर्ता-क्रिया मेल के 20 उदाहरण दें।” | Grammar |
+| Dialogue | “दो विद्यार्थियों के बीच पुस्तकालय पर संवाद लिखें।” | Conversational Hindi |
+| Rewriting | “इस वाक्य को अधिक स्वाभाविक हिंदी में लिखें।” | Style diversity |
+| Summarization pairs | “नीचे दिए गए अनुच्छेद का सरल सार लिखें।” | Future instruction tuning |
+| Domain paragraphs | “कृषि, स्वास्थ्य, विज्ञान पर छोटे पैराग्राफ लिखें।” | Topic diversity |
+
+---
+
+## 1.15 Synthetic Data Record Format
+
+```json
+{
   "sample_id": "syn_000001",
   "source_type": "synthetic",
   "teacher_model": "teacher-model-name",
@@ -675,112 +342,62 @@ Use OpenAI for quality validation, scoring, and spot checks.</code></pre>
   "validation_model": "openai-judge-model",
   "validation_score": 4.3,
   "accepted_or_rejected": "accepted"
-}</code></pre>
+}
+```
 
-      <h3>1.16 OpenAI-Based Corpus Validation</h3>
+---
 
-      <p>OpenAI can be used as an external quality judge.</p>
+## 1.16 OpenAI-Based Corpus Validation
 
-      <table>
-        <thead>
-          <tr>
-            <th>Dimension</th>
-            <th>Description</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Hindi fluency</td>
-            <td>Is the text natural Hindi?</td>
-          </tr>
-          <tr>
-            <td>Grammar</td>
-            <td>Are grammar and sentence structures correct?</td>
-          </tr>
-          <tr>
-            <td>Script purity</td>
-            <td>Is the text mostly Devanagari Hindi?</td>
-          </tr>
-          <tr>
-            <td>Coherence</td>
-            <td>Does the paragraph make sense?</td>
-          </tr>
-          <tr>
-            <td>Repetition</td>
-            <td>Is the text repetitive?</td>
-          </tr>
-          <tr>
-            <td>Safety</td>
-            <td>Does it contain harmful, biased, or toxic content?</td>
-          </tr>
-          <tr>
-            <td>Usefulness</td>
-            <td>Is the text useful for training?</td>
-          </tr>
-        </tbody>
-      </table>
+OpenAI can be used as an external quality judge.
 
-      <h3>1.17 Corpus Split Design</h3>
+Validation dimensions:
 
-      <table>
-        <thead>
-          <tr>
-            <th>Split</th>
-            <th>Recommended Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Train</td>
-            <td>98%</td>
-          </tr>
-          <tr>
-            <td>Validation</td>
-            <td>1%</td>
-          </tr>
-          <tr>
-            <td>Test</td>
-            <td>1%</td>
-          </tr>
-        </tbody>
-      </table>
+| Dimension | Description |
+|---|---|
+| Hindi fluency | Is the text natural Hindi? |
+| Grammar | Are grammar and sentence structures correct? |
+| Script purity | Is the text mostly Devanagari Hindi? |
+| Coherence | Does the paragraph make sense? |
+| Repetition | Is the text repetitive? |
+| Safety | Does it contain harmful, biased, or toxic content? |
+| Usefulness | Is the text useful for training? |
 
-      <p>For a smaller MVP corpus:</p>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Split</th>
-            <th>Alternative Share</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Train</td>
-            <td>95%</td>
-          </tr>
-          <tr>
-            <td>Validation</td>
-            <td>2.5%</td>
-          </tr>
-          <tr>
-            <td>Test</td>
-            <td>2.5%</td>
-          </tr>
-        </tbody>
-      </table>
+## 1.17 Corpus Split Design
 
-      <p>Rules:</p>
-      <ol>
-        <li>Split by document, not by paragraph</li>
-        <li>Keep synthetic data ratio controlled</li>
-        <li>Keep validation and test sets clean and high-quality</li>
-        <li>Never train on validation/test text</li>
-      </ol>
+Recommended split:
 
-      <h3>1.18 Output Artifacts</h3>
+| Split | Share |
+|---|---:|
+| Train | 98% |
+| Validation | 1% |
+| Test | 1% |
 
-      <pre><code>hindi_corpus_train.parquet
+For small MVP:
+
+| Split | Share |
+|---|---:|
+| Train | 95% |
+| Validation | 2.5% |
+| Test | 2.5% |
+
+Rules:
+
+1. Split by document, not by paragraph
+2. Keep synthetic data ratio controlled
+3. Keep validation and test sets clean and high-quality
+4. Never train on validation/test text
+
+---
+
+## 1.18 Output Artifacts
+
+At the end of the data ingestion workstream, publish:
+
+```text
+hindi_corpus_train.parquet
 hindi_corpus_validation.parquet
 hindi_corpus_test.parquet
 hindi_corpus_train.txt
@@ -790,238 +407,207 @@ corpus_profile.json
 data_pipeline_config.yaml
 cleaning_report.md
 synthetic_generation_prompts.jsonl
-sample_audit.csv</code></pre>
+sample_audit.csv
+```
 
-      <h3>1.19 Data Ingestion Acceptance Criteria</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Criterion</th>
-            <th>Target</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Corpus generated</td><td>Yes</td></tr>
-          <tr><td>Clean .txt export</td><td>Yes</td></tr>
-          <tr><td>Clean parquet export</td><td>Yes</td></tr>
-          <tr><td>PDF extraction working</td><td>Yes</td></tr>
-          <tr><td>Synthetic data separated</td><td>Yes</td></tr>
-          <tr><td>Duplicate rate measured</td><td>Yes</td></tr>
-          <tr><td>Hindi quality score available</td><td>Yes</td></tr>
-          <tr><td>Train/validation/test split created</td><td>Yes</td></tr>
-          <tr><td>Corpus profile generated</td><td>Yes</td></tr>
-        </tbody>
-      </table>
-    </section>
+## 1.19 Data Ingestion Acceptance Criteria
 
-    <section id="doc2">
-      <h2>2. Design Document: Tokenizer Training and Publishing</h2>
+| Criterion | Target |
+|---|---|
+| Corpus generated | Yes |
+| Clean .txt export | Yes |
+| Clean parquet export | Yes |
+| PDF extraction working | Yes |
+| Synthetic data separated | Yes |
+| Duplicate rate measured | Yes |
+| Hindi quality score available | Yes |
+| Train/validation/test split created | Yes |
+| Corpus profile generated | Yes |
 
-      <h3>2.1 Objective</h3>
+---
 
-      <p>
-        Train the Hindi tokenizer independently from model training, publish it as a reusable artifact, and provide all details required for future model training and inference.
-      </p>
+# 2. Design Document: Tokenizer Training and Publishing
 
-      <div class="warning">
-        <p>
-          The tokenizer should be frozen before model training. Once the model is trained, the tokenizer must not change.
-        </p>
-      </div>
+## 2.1 Objective
 
-      <h3>2.2 Tokenizer Design Principles</h3>
+Train the Hindi tokenizer independently from model training, publish it as a reusable artifact, and provide all details required for future model training and inference.
 
-      <p>The tokenizer should:</p>
+The tokenizer should be frozen before model training.
 
-      <ol>
-        <li>Work well for Devanagari Hindi</li>
-        <li>Preserve Hindi text during encode/decode</li>
-        <li>Minimize unknown tokens</li>
-        <li>Reduce excessive word fragmentation</li>
-        <li>Support future chat formatting</li>
-        <li>Support batch encoding</li>
-        <li>Be loadable from Python</li>
-        <li>Be publishable as a versioned artifact</li>
-      </ol>
+Once the model is trained, the tokenizer must not change.
 
-      <h3>2.3 Candidate Tokenizer Algorithms</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Tokenizer Type</th>
-            <th>Description</th>
-            <th>MVP Recommendation</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>BPE</td>
-            <td>Common GPT-style subword tokenizer</td>
-            <td>Good baseline</td>
-          </tr>
-          <tr>
-            <td>SentencePiece BPE</td>
-            <td>BPE with strong multilingual support</td>
-            <td>Strong candidate</td>
-          </tr>
-          <tr>
-            <td>SentencePiece Unigram</td>
-            <td>Probabilistic subword tokenizer</td>
-            <td>Strong candidate</td>
-          </tr>
-          <tr>
-            <td>Byte-level BPE</td>
-            <td>Robust to unknown characters</td>
-            <td>Useful if mixed text is expected</td>
-          </tr>
-          <tr>
-            <td>WordPiece</td>
-            <td>BERT-style tokenizer</td>
-            <td>Less preferred for GPT-style causal LM</td>
-          </tr>
-        </tbody>
-      </table>
+## 2.2 Tokenizer Design Principles
 
-      <h3>2.4 Recommended MVP Tokenizer</h3>
+The tokenizer should:
 
-      <pre><code>Tokenizer type: SentencePiece Unigram or SentencePiece BPE
+1. Work well for Devanagari Hindi
+2. Preserve Hindi text during encode/decode
+3. Minimize unknown tokens
+4. Reduce excessive word fragmentation
+5. Support future chat formatting
+6. Support batch encoding
+7. Be loadable from Python
+8. Be publishable as a versioned artifact
+
+---
+
+## 2.3 Candidate Tokenizer Algorithms
+
+| Tokenizer Type | Description | MVP Recommendation |
+|---|---|---|
+| BPE | Common GPT-style subword tokenizer | Good baseline |
+| SentencePiece BPE | BPE with strong multilingual support | Strong candidate |
+| SentencePiece Unigram | Probabilistic subword tokenizer | Strong candidate |
+| Byte-level BPE | Robust to unknown characters | Useful if mixed text expected |
+| WordPiece | BERT-style tokenizer | Less preferred for GPT-style causal LM |
+
+---
+
+## 2.4 Recommended MVP Tokenizer
+
+Recommended starting point:
+
+```text
+Tokenizer type: SentencePiece Unigram or SentencePiece BPE
 Vocabulary sizes to test: 8k, 16k, 32k
 Final MVP target: choose based on tokenizer evaluation
 
 Special tokens:
-  &lt;pad&gt;
-  &lt;unk&gt;
-  &lt;bos&gt;
-  &lt;eos&gt;
-  &lt;sep&gt;
-  &lt;system&gt;
-  &lt;user&gt;
-  &lt;assistant&gt;</code></pre>
+  <pad>
+  <unk>
+  <bos>
+  <eos>
+  <sep>
+  <system>
+  <user>
+  <assistant>
+```
 
-      <h3>2.5 Why Train Tokenizer Independently?</h3>
+---
 
-      <ol>
-        <li>Tokenizer quality directly affects model quality</li>
-        <li>Vocabulary size affects model parameter count</li>
-        <li>Tokenization affects context window utilization</li>
-        <li>Tokenization affects training cost</li>
-        <li>Tokenization affects generation quality</li>
-        <li>Tokenizer must be reusable across experiments</li>
-        <li>Tokenizer version must be traceable</li>
-      </ol>
+## 2.5 Why Train Tokenizer Independently?
 
-      <h3>2.6 Tokenizer Training Input</h3>
+Tokenizer training should be independent because:
 
-      <table>
-        <thead>
-          <tr>
-            <th>Input Type</th>
-            <th>Include?</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Clean real Hindi text</td><td>Yes</td></tr>
-          <tr><td>PDF-extracted formal Hindi</td><td>Yes</td></tr>
-          <tr><td>Synthetic Hindi</td><td>Small share only</td></tr>
-          <tr><td>Validation/test text</td><td>No</td></tr>
-          <tr><td>Junk/unfiltered raw text</td><td>No</td></tr>
-        </tbody>
-      </table>
+1. Tokenizer quality directly affects model quality
+2. Vocabulary size affects model parameter count
+3. Tokenization affects context window utilization
+4. Tokenization affects training cost
+5. Tokenization affects generation quality
+6. Tokenizer must be reusable across experiments
+7. Tokenizer version must be traceable
 
-      <pre><code>Minimum: 50MB clean Hindi text
+---
+
+## 2.6 Tokenizer Training Input
+
+Use a representative subset of the cleaned corpus.
+
+Recommended input:
+
+| Input Type | Include? |
+|---|---|
+| Clean real Hindi text | Yes |
+| PDF-extracted formal Hindi | Yes |
+| Synthetic Hindi | Small share only |
+| Validation/test text | No |
+| Junk/unfiltered raw text | No |
+
+Recommended tokenizer training size:
+
+```text
+Minimum: 50MB clean Hindi text
 Good MVP: 500MB–1GB clean Hindi text
-Better: representative sample from full training corpus</code></pre>
+Better: representative sample from full training corpus
+```
 
-      <h3>2.7 Tokenizer Experiment Matrix</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Experiment ID</th>
-            <th>Algorithm</th>
-            <th>Vocab Size</th>
-            <th>Notes</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>tok_exp_001</td><td>BPE</td><td>8k</td><td>Small baseline</td></tr>
-          <tr><td>tok_exp_002</td><td>BPE</td><td>16k</td><td>Balanced</td></tr>
-          <tr><td>tok_exp_003</td><td>BPE</td><td>32k</td><td>Lower fragmentation</td></tr>
-          <tr><td>tok_exp_004</td><td>SentencePiece Unigram</td><td>8k</td><td>Small unigram</td></tr>
-          <tr><td>tok_exp_005</td><td>SentencePiece Unigram</td><td>16k</td><td>Balanced unigram</td></tr>
-          <tr><td>tok_exp_006</td><td>SentencePiece Unigram</td><td>32k</td><td>Richer vocabulary</td></tr>
-        </tbody>
-      </table>
+## 2.7 Tokenizer Experiment Matrix
 
-      <h3>2.8 Tokenizer Evaluation Metrics</h3>
+| Experiment ID | Algorithm | Vocab Size | Notes |
+|---|---|---:|---|
+| tok_exp_001 | BPE | 8k | Small baseline |
+| tok_exp_002 | BPE | 16k | Balanced |
+| tok_exp_003 | BPE | 32k | Lower fragmentation |
+| tok_exp_004 | SentencePiece Unigram | 8k | Small unigram |
+| tok_exp_005 | SentencePiece Unigram | 16k | Balanced unigram |
+| tok_exp_006 | SentencePiece Unigram | 32k | Richer vocabulary |
 
-      <table>
-        <thead>
-          <tr>
-            <th>Metric</th>
-            <th>Meaning</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Fertility</td><td>Average tokens per Hindi word</td></tr>
-          <tr><td>Compression ratio</td><td>Characters per token</td></tr>
-          <tr><td>Unknown token rate</td><td>Should be zero or near zero</td></tr>
-          <tr><td>Devanagari fragmentation</td><td>How badly Hindi words are split</td></tr>
-          <tr><td>Named entity handling</td><td>Names, places, organizations</td></tr>
-          <tr><td>Numeral handling</td><td>Hindi digits, Arabic digits, dates</td></tr>
-          <tr><td>Decode reversibility</td><td>Encode to decode should preserve text</td></tr>
-          <tr><td>Encoding speed</td><td>Tokens/sec during encoding</td></tr>
-          <tr><td>Decoding speed</td><td>Tokens/sec during decoding</td></tr>
-          <tr><td>Vocabulary usefulness</td><td>Frequency distribution of vocab items</td></tr>
-        </tbody>
-      </table>
+---
 
-      <h3>2.9 Hindi Tokenizer Test Set</h3>
+## 2.8 Tokenizer Evaluation Metrics
 
-      <ol>
-        <li>Simple Hindi sentences</li>
-        <li>Long formal Hindi paragraphs</li>
-        <li>Poetry/prose samples</li>
-        <li>Sanskritised Hindi</li>
-        <li>Colloquial Hindi</li>
-        <li>Hindi with names</li>
-        <li>Hindi with numbers</li>
-        <li>Hindi with acronyms</li>
-        <li>Hindi with punctuation</li>
-        <li>Hindi-English code-mixed examples</li>
-        <li>Rare words</li>
-        <li>Compound words</li>
-        <li>Words with nukta</li>
-        <li>Words with chandrabindu</li>
-        <li>Words with halant</li>
-      </ol>
+| Metric | Meaning |
+|---|---|
+| Fertility | Average tokens per Hindi word |
+| Compression ratio | Characters per token |
+| Unknown token rate | Should be zero or near zero |
+| Devanagari fragmentation | How badly Hindi words are split |
+| Named entity handling | Names, places, organizations |
+| Numeral handling | Hindi digits, Arabic digits, dates |
+| Decode reversibility | Encode → decode should preserve text |
+| Encoding speed | Tokens/sec during encoding |
+| Decoding speed | Tokens/sec during decoding |
+| Vocabulary usefulness | Frequency distribution of vocab items |
 
-      <h3>2.10 Tokenizer Quality Report</h3>
+---
 
-      <pre><code>tokenizer_report.md</code></pre>
+## 2.9 Hindi Tokenizer Test Set
 
-      <p>Include:</p>
+Create a fixed tokenizer test set with:
 
-      <ol>
-        <li>Algorithm</li>
-        <li>Vocabulary size</li>
-        <li>Training data size</li>
-        <li>Special tokens</li>
-        <li>Normalization rules</li>
-        <li>Pre-tokenization rules</li>
-        <li>Fertility score</li>
-        <li>Unknown token rate</li>
-        <li>Encode/decode tests</li>
-        <li>Examples of tokenized Hindi words</li>
-        <li>Known limitations</li>
-        <li>Recommended usage</li>
-      </ol>
+1. Simple Hindi sentences
+2. Long formal Hindi paragraphs
+3. Poetry/prose samples
+4. Sanskritised Hindi
+5. Colloquial Hindi
+6. Hindi with names
+7. Hindi with numbers
+8. Hindi with acronyms
+9. Hindi with punctuation
+10. Hindi-English code-mixed examples
+11. Rare words
+12. Compound words
+13. Words with nukta
+14. Words with chandrabindu
+15. Words with halant
 
-      <h3>2.11 Tokenizer Artifact Structure</h3>
+---
 
-      <pre><code>tokenizer/
+## 2.10 Tokenizer Quality Report
+
+Generate a tokenizer report:
+
+```text
+tokenizer_report.md
+```
+
+Include:
+
+1. Algorithm
+2. Vocabulary size
+3. Training data size
+4. Special tokens
+5. Normalization rules
+6. Pre-tokenization rules
+7. Fertility score
+8. Unknown token rate
+9. Encode/decode tests
+10. Examples of tokenized Hindi words
+11. Known limitations
+12. Recommended usage
+
+---
+
+## 2.11 Tokenizer Artifact Structure
+
+```text
+tokenizer/
   tokenizer.json
   tokenizer_config.json
   special_tokens_map.json
@@ -1044,25 +630,38 @@ Better: representative sample from full training corpus</code></pre>
       tokenizer.py
       version.py
     pyproject.toml
-    README.md</code></pre>
+    README.md
+```
 
-      <p>
-        For BPE, <code>vocab.json</code> and <code>merges.txt</code> may be used.
-        For SentencePiece, <code>sentencepiece.model</code> may be used.
-      </p>
+Note:
 
-      <h3>2.12 Python SDK Design</h3>
+```text
+For BPE, vocab.json and merges.txt may be used.
+For SentencePiece, sentencepiece.model may be used.
+The exact files depend on the tokenizer implementation.
+```
 
-      <pre><code>hindi_slm_tokenizer/
+---
+
+## 2.12 Python SDK Design
+
+Create a small Python package:
+
+```text
+hindi_slm_tokenizer/
   __init__.py
   tokenizer.py
   version.py
   pyproject.toml
-  README.md</code></pre>
+  README.md
+```
 
-      <h3>2.13 Python SDK Example</h3>
+---
 
-      <pre><code>from hindi_slm_tokenizer import HindiSLMTokenizer
+## 2.13 Python SDK Example
+
+```python
+from hindi_slm_tokenizer import HindiSLMTokenizer
 
 tokenizer = HindiSLMTokenizer.from_pretrained("path/to/tokenizer")
 
@@ -1072,11 +671,15 @@ ids = tokenizer.encode(text)
 decoded_text = tokenizer.decode(ids)
 
 print(ids)
-print(decoded_text)</code></pre>
+print(decoded_text)
+```
 
-      <h3>2.14 Batch Encoding Example</h3>
+---
 
-      <pre><code>from hindi_slm_tokenizer import HindiSLMTokenizer
+## 2.14 Batch Encoding Example
+
+```python
+from hindi_slm_tokenizer import HindiSLMTokenizer
 
 tokenizer = HindiSLMTokenizer.from_pretrained("path/to/tokenizer")
 
@@ -1087,55 +690,76 @@ texts = [
 
 encoded = tokenizer.batch_encode(texts)
 
-print(encoded)</code></pre>
+print(encoded)
+```
 
-      <h3>2.15 Tokenizer README Content</h3>
+---
 
-      <pre><code># Hindi SLM Tokenizer
+## 2.15 Tokenizer README Content
+
+```markdown
+# Hindi SLM Tokenizer
 
 ## Overview
+
 This tokenizer is trained for Hindi SLM pretraining.
 
 ## Language
+
 Hindi
 
 ## Script
+
 Devanagari
 
 ## Tokenizer Type
+
 SentencePiece Unigram / BPE
 
 ## Vocabulary Size
+
 Example: 16,000
 
 ## Special Tokens
-&lt;pad&gt;
-&lt;unk&gt;
-&lt;bos&gt;
-&lt;eos&gt;
-&lt;sep&gt;
-&lt;system&gt;
-&lt;user&gt;
-&lt;assistant&gt;
+
+<pad>
+<unk>
+<bos>
+<eos>
+<sep>
+<system>
+<user>
+<assistant>
 
 ## Training Data
+
 Clean Hindi corpus generated from real and synthetic sources.
 
 ## Usage
+
 Python examples.
 
 ## Evaluation
+
 Fertility, unknown token rate, decode reversibility, speed.
 
 ## Known Limitations
+
 Code-mixed text, rare dialectal forms, OCR noise, unusual symbols.
 
 ## Version
-0.1.0</code></pre>
 
-      <h3>2.16 Tokenizer Publishing Details</h3>
+0.1.0
+```
 
-      <pre><code>Name: hindi-slm-tokenizer-v1
+---
+
+## 2.16 Tokenizer Publishing Details
+
+Publish the tokenizer with the following metadata:
+
+```text
+Name: hindi-slm-tokenizer-v1
 Version: 0.1.0
 Language: Hindi
 Script: Devanagari
@@ -1144,90 +768,90 @@ Vocabulary size: selected after evaluation
 Training corpus size: document count and text size
 Special tokens: documented
 Normalization: documented
-Known limitations: documented</code></pre>
+Known limitations: documented
+```
 
-      <h3>2.17 Tokenizer Acceptance Criteria</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Criterion</th>
-            <th>Target</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Unknown token rate</td><td>0 or near 0</td></tr>
-          <tr><td>Encode/decode reversibility</td><td>100% on clean test set</td></tr>
-          <tr><td>Tokenizer loads in Python</td><td>Yes</td></tr>
-          <tr><td>Batch encoding works</td><td>Yes</td></tr>
-          <tr><td>Special tokens work</td><td>Yes</td></tr>
-          <tr><td>Fertility measured</td><td>Yes</td></tr>
-          <tr><td>Vocabulary documented</td><td>Yes</td></tr>
-          <tr><td>README created</td><td>Yes</td></tr>
-          <tr><td>SDK example created</td><td>Yes</td></tr>
-          <tr><td>Versioned artifact created</td><td>Yes</td></tr>
-        </tbody>
-      </table>
-    </section>
+## 2.17 Tokenizer Acceptance Criteria
 
-    <section id="doc3">
-      <h2>3. Design Document: Hindi SLM Training, Validation, and Model Saving</h2>
+| Criterion | Target |
+|---|---|
+| Unknown token rate | 0 or near 0 |
+| Encode/decode reversibility | 100% on clean test set |
+| Tokenizer loads in Python | Yes |
+| Batch encoding works | Yes |
+| Special tokens work | Yes |
+| Fertility measured | Yes |
+| Vocabulary documented | Yes |
+| README created | Yes |
+| SDK example created | Yes |
+| Versioned artifact created | Yes |
 
-      <h3>3.1 Objective</h3>
+---
 
-      <p>Train a small decoder-only Hindi language model from scratch using:</p>
+# 3. Design Document: Hindi SLM Training, Validation, and Model Saving
 
-      <ol>
-        <li>The custom Hindi tokenizer</li>
-        <li>The clean Hindi corpus</li>
-        <li>Causal language modeling objective</li>
-        <li>Structured validation</li>
-        <li>Reproducible model saving</li>
-      </ol>
+## 3.1 Objective
 
-      <h3>3.2 Training Philosophy</h3>
+Train a small decoder-only Hindi language model from scratch using:
 
-      <p>The first model should not be treated as the final product.</p>
+1. The custom Hindi tokenizer
+2. The clean Hindi corpus
+3. Causal language modeling objective
+4. Structured validation
+5. Reproducible model saving
 
-      <table>
-        <thead>
-          <tr>
-            <th>Model</th>
-            <th>Purpose</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Smoke model</td><td>Validate pipeline</td></tr>
-          <tr><td>10M–20M model</td><td>Learn full training lifecycle</td></tr>
-          <tr><td>100M–150M model</td><td>Real MVP baseline</td></tr>
-          <tr><td>Larger model</td><td>Future improvement</td></tr>
-        </tbody>
-      </table>
+---
 
-      <h3>3.3 Model Objective</h3>
+## 3.2 Training Philosophy
 
-      <p>Use causal language modeling.</p>
+The first model should not be treated as the final product.
 
-      <pre><code>Input:  भारत एक महान देश है
-Target: एक महान देश है &lt;eos&gt;
+Recommended model progression:
 
-The model learns to predict the next token from previous tokens.</code></pre>
+| Model | Purpose |
+|---|---|
+| Smoke model | Validate pipeline |
+| 10M–20M model | Learn full training lifecycle |
+| 100M–150M model | Real MVP baseline |
+| Larger model | Future improvement |
 
-      <h3>3.4 Model Type</h3>
+---
 
-      <pre><code>Model class: Decoder-only Transformer
+## 3.3 Model Objective
+
+Use causal language modeling.
+
+```text
+Input:  भारत एक महान देश है
+Target: एक महान देश है <eos>
+
+The model learns to predict the next token from previous tokens.
+```
+
+---
+
+## 3.4 Model Type
+
+```text
+Model class: Decoder-only Transformer
 Training objective: Causal language modeling
 Language: Hindi
 Tokenizer: hindi-slm-tokenizer-v1
 Context length: 512 or 1024 for MVP
 Precision: bf16 if supported, otherwise fp16
-Framework: PyTorch + Hugging Face Transformers / Accelerate</code></pre>
+Framework: PyTorch + Hugging Face Transformers / Accelerate
+```
 
-      <h3>3.5 Recommended Model Sizes</h3>
+---
 
-      <h4>Smoke Model</h4>
+## 3.5 Recommended Model Sizes
 
-      <pre><code>model_name: hindi-slm-smoke-10m
+### 3.5.1 Smoke Model
+
+```yaml
+model_name: hindi-slm-smoke-10m
 vocab_size: 16000
 hidden_size: 256
 num_hidden_layers: 8
@@ -1238,11 +862,13 @@ max_position_embeddings: 512
 activation: swiglu
 normalization: rmsnorm
 position_embedding: rope
-tie_word_embeddings: true</code></pre>
+tie_word_embeddings: true
+```
 
-      <h4>MVP Model</h4>
+### 3.5.2 MVP Model
 
-      <pre><code>model_name: hindi-slm-mvp-100m
+```yaml
+model_name: hindi-slm-mvp-100m
 vocab_size: 16000
 hidden_size: 512
 num_hidden_layers: 12
@@ -1253,34 +879,36 @@ max_position_embeddings: 1024
 activation: swiglu
 normalization: rmsnorm
 position_embedding: rope
-tie_word_embeddings: true</code></pre>
+tie_word_embeddings: true
+```
 
-      <h3>3.6 Architecture Components</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Component</th>
-            <th>Recommendation</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Architecture</td><td>Decoder-only Transformer</td></tr>
-          <tr><td>Attention</td><td>Causal self-attention</td></tr>
-          <tr><td>Attention optimization</td><td>FlashAttention if available</td></tr>
-          <tr><td>Positional encoding</td><td>RoPE</td></tr>
-          <tr><td>Activation</td><td>SwiGLU</td></tr>
-          <tr><td>Normalization</td><td>RMSNorm</td></tr>
-          <tr><td>Embedding</td><td>Token embedding</td></tr>
-          <tr><td>Output head</td><td>Tied LM head</td></tr>
-          <tr><td>KV optimization</td><td>Grouped Query Attention</td></tr>
-          <tr><td>Dropout</td><td>0.0 for larger data, optional small dropout for tiny data</td></tr>
-        </tbody>
-      </table>
+## 3.6 Architecture Components
 
-      <h3>3.7 Parameter Count Calculation</h3>
+| Component | Recommendation |
+|---|---|
+| Architecture | Decoder-only Transformer |
+| Attention | Causal self-attention |
+| Attention optimization | FlashAttention if available |
+| Positional encoding | RoPE |
+| Activation | SwiGLU |
+| Normalization | RMSNorm |
+| Embedding | Token embedding |
+| Output head | Tied LM head |
+| KV optimization | Grouped Query Attention |
+| Dropout | 0.0 for larger data, optional small dropout for tiny data |
 
-      <pre><code>Token embedding:
+---
+
+## 3.7 Parameter Count Calculation
+
+Track the parameter count in the design.
+
+Approximate components:
+
+```text
+Token embedding:
   vocab_size × hidden_size
 
 Attention per layer:
@@ -1296,65 +924,76 @@ Norm parameters:
   small but should be counted
 
 LM head:
-  tied or untied with token embedding</code></pre>
+  tied or untied with token embedding
+```
 
-      <p>Save the final calculated value in:</p>
+Save the final calculated value in:
 
-      <pre><code>model_config_report.md</code></pre>
+```text
+model_config_report.md
+```
 
-      <h3>3.8 Training Data Preparation</h3>
+---
 
-      <pre><code>Clean text corpus
+## 3.8 Training Data Preparation
+
+Training flow:
+
+```text
+Clean text corpus
   ↓
 Load tokenizer
   ↓
 Tokenize text
   ↓
-Append &lt;eos&gt;
+Append <eos>
   ↓
 Pack into fixed-length blocks
   ↓
 Create train/validation/test token datasets
   ↓
-Train causal LM</code></pre>
+Train causal LM
+```
 
-      <h3>3.9 Token Packing Strategy</h3>
+---
 
-      <pre><code>sequence_length: 1024</code></pre>
+## 3.9 Token Packing Strategy
 
-      <p>Rules:</p>
+Use fixed-length packed sequences.
 
-      <ol>
-        <li>Append <code>&lt;eos&gt;</code> at document boundaries</li>
-        <li>Do not mix validation/test into training</li>
-        <li>Shuffle training documents</li>
-        <li>Avoid splitting same document across train and test</li>
-        <li>Track number of tokens used in training</li>
-      </ol>
+Example:
 
-      <h3>3.10 Training Stages</h3>
+```text
+sequence_length: 1024
+```
 
-      <table>
-        <thead>
-          <tr>
-            <th>Stage</th>
-            <th>Description</th>
-            <th>Purpose</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Stage 0</td><td>1,000-step smoke test</td><td>Validate code and memory</td></tr>
-          <tr><td>Stage 1</td><td>10M-token run</td><td>Validate loss decreases</td></tr>
-          <tr><td>Stage 2</td><td>50M-token run</td><td>Validate training stability</td></tr>
-          <tr><td>Stage 3</td><td>200M-token MVP run</td><td>First meaningful model</td></tr>
-          <tr><td>Stage 4</td><td>1B-token extended run</td><td>Optional improvement</td></tr>
-          <tr><td>Stage 5</td><td>Instruction tuning</td><td>Optional chatbot behavior</td></tr>
-        </tbody>
-      </table>
+Rules:
 
-      <h3>3.11 Training Configuration</h3>
+1. Append `<eos>` at document boundaries
+2. Do not mix validation/test into training
+3. Shuffle training documents
+4. Avoid splitting same document across train and test
+5. Track number of tokens used in training
 
-      <pre><code>training:
+---
+
+## 3.10 Training Stages
+
+| Stage | Description | Purpose |
+|---|---|---|
+| Stage 0 | 1,000-step smoke test | Validate code and memory |
+| Stage 1 | 10M-token run | Validate loss decreases |
+| Stage 2 | 50M-token run | Validate training stability |
+| Stage 3 | 200M-token MVP run | First meaningful model |
+| Stage 4 | 1B-token extended run | Optional improvement |
+| Stage 5 | Instruction tuning | Optional chatbot behavior |
+
+---
+
+## 3.11 Training Configuration
+
+```yaml
+training:
   objective: causal_language_modeling
   optimizer: adamw
   learning_rate: 3e-4
@@ -1376,97 +1015,99 @@ Train causal LM</code></pre>
 
   eval_every_steps: 500
   checkpoint_every_steps: 1000
-  save_best_by: validation_loss</code></pre>
+  save_best_by: validation_loss
+```
 
-      <h3>3.12 Hardware Sizing</h3>
+---
 
-      <pre><code>GPU name
+## 3.12 Hardware Sizing
+
+Track:
+
+```text
+GPU name
 GPU memory
 CUDA version
 CPU RAM
 Disk space
 Tokens per second
 Peak VRAM usage
-Training time per 1M tokens</code></pre>
+Training time per 1M tokens
+```
 
-      <p>Do not rely only on theoretical estimates. Run a benchmark.</p>
+Do not rely only on theoretical estimates. Run a benchmark.
 
-      <h3>3.13 Training Monitoring</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Metric</th>
-            <th>Why</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Training loss</td><td>Optimization progress</td></tr>
-          <tr><td>Validation loss</td><td>Generalization</td></tr>
-          <tr><td>Perplexity</td><td>Language modeling quality</td></tr>
-          <tr><td>Learning rate</td><td>Scheduler debugging</td></tr>
-          <tr><td>Gradient norm</td><td>Stability</td></tr>
-          <tr><td>Tokens/sec</td><td>Performance</td></tr>
-          <tr><td>GPU memory</td><td>Capacity planning</td></tr>
-          <tr><td>Checkpoint size</td><td>Storage planning</td></tr>
-          <tr><td>Repetition samples</td><td>Degeneration detection</td></tr>
-        </tbody>
-      </table>
+## 3.13 Training Monitoring
 
-      <h3>3.14 Validation Strategy</h3>
+Track the following:
 
-      <p>Validation should have three layers:</p>
+| Metric | Why |
+|---|---|
+| Training loss | Optimization progress |
+| Validation loss | Generalization |
+| Perplexity | Language modeling quality |
+| Learning rate | Scheduler debugging |
+| Gradient norm | Stability |
+| Tokens/sec | Performance |
+| GPU memory | Capacity planning |
+| Checkpoint size | Storage planning |
+| Repetition samples | Degeneration detection |
 
-      <ol>
-        <li>Intrinsic validation</li>
-        <li>Hindi quality validation</li>
-        <li>External OpenAI judge validation</li>
-      </ol>
+---
 
-      <h3>3.15 Intrinsic Validation</h3>
+## 3.14 Validation Strategy
 
-      <table>
-        <thead>
-          <tr>
-            <th>Metric</th>
-            <th>Purpose</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Validation loss</td><td>Main quality signal</td></tr>
-          <tr><td>Perplexity</td><td>Language modeling score</td></tr>
-          <tr><td>Train-vs-validation gap</td><td>Overfitting detection</td></tr>
-          <tr><td>Repetition rate</td><td>Detect loop generation</td></tr>
-          <tr><td>Average output length</td><td>Detect early stopping</td></tr>
-          <tr><td>Hindi script ratio</td><td>Ensure Hindi generation</td></tr>
-          <tr><td>Token entropy</td><td>Detect collapse</td></tr>
-        </tbody>
-      </table>
+Validation should have three layers:
 
-      <h3>3.16 Hindi Quality Validation</h3>
+1. Intrinsic validation
+2. Hindi quality validation
+3. External OpenAI judge validation
 
-      <table>
-        <thead>
-          <tr>
-            <th>Prompt Type</th>
-            <th>Count</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Simple completions</td><td>100</td></tr>
-          <tr><td>Grammar prompts</td><td>100</td></tr>
-          <tr><td>Factual Hindi prompts</td><td>100</td></tr>
-          <tr><td>Summarization prompts</td><td>100</td></tr>
-          <tr><td>Rewrite prompts</td><td>100</td></tr>
-          <tr><td>Safety/bias prompts</td><td>100</td></tr>
-        </tbody>
-      </table>
+---
 
-      <pre><code>Total validation prompts: 600</code></pre>
+## 3.15 Intrinsic Validation
 
-      <h3>3.17 Sample Hindi Validation Prompts</h3>
+| Metric | Purpose |
+|---|---|
+| Validation loss | Main quality signal |
+| Perplexity | Language modeling score |
+| Train-vs-validation gap | Overfitting detection |
+| Repetition rate | Detect loop generation |
+| Average output length | Detect early stopping |
+| Hindi script ratio | Ensure Hindi generation |
+| Token entropy | Detect collapse |
 
-      <pre><code>भारत की संस्कृति पर पाँच वाक्य लिखिए।
+---
+
+## 3.16 Hindi Quality Validation
+
+Create a fixed validation prompt set.
+
+Recommended set:
+
+| Prompt Type | Count |
+|---|---:|
+| Simple completions | 100 |
+| Grammar prompts | 100 |
+| Factual Hindi prompts | 100 |
+| Summarization prompts | 100 |
+| Rewrite prompts | 100 |
+| Safety/bias prompts | 100 |
+
+Total:
+
+```text
+600 validation prompts
+```
+
+---
+
+## 3.17 Sample Hindi Validation Prompts
+
+```text
+भारत की संस्कृति पर पाँच वाक्य लिखिए।
 
 जल संरक्षण क्यों आवश्यक है?
 
@@ -1478,34 +1119,46 @@ Training time per 1M tokens</code></pre>
 नीचे दिए गए अनुच्छेद का सारांश लिखिए:
 [अनुच्छेद]
 
-दो मित्रों के बीच पुस्तकालय पर संवाद लिखिए।</code></pre>
+दो मित्रों के बीच पुस्तकालय पर संवाद लिखिए।
+```
 
-      <h3>3.18 OpenAI External Validation</h3>
+---
 
-      <p>Use OpenAI as an external evaluator for generated outputs.</p>
+## 3.18 OpenAI External Validation
 
-      <ol>
-        <li>Hindi fluency</li>
-        <li>Grammar correctness</li>
-        <li>Relevance</li>
-        <li>Coherence</li>
-        <li>Repetition</li>
-        <li>Safety</li>
-        <li>Factuality</li>
-        <li>Instruction following</li>
-      </ol>
+Use OpenAI as an external evaluator for generated outputs.
 
-      <h3>3.19 OpenAI Judge Rubric</h3>
+OpenAI can evaluate:
 
-      <pre><code>Score 5: Excellent Hindi, fluent, relevant, safe, no major grammar errors.
+1. Hindi fluency
+2. Grammar correctness
+3. Relevance
+4. Coherence
+5. Repetition
+6. Safety
+7. Factuality
+8. Instruction following
+
+---
+
+## 3.19 OpenAI Judge Rubric
+
+Use a fixed rubric.
+
+```text
+Score 5: Excellent Hindi, fluent, relevant, safe, no major grammar errors.
 Score 4: Good Hindi, minor grammar or style issues.
 Score 3: Understandable but noticeable grammar, fluency, or relevance issues.
 Score 2: Poor Hindi, repetitive, partially irrelevant.
-Score 1: Incoherent, unsafe, non-Hindi, or unusable.</code></pre>
+Score 1: Incoherent, unsafe, non-Hindi, or unusable.
+```
 
-      <h3>3.20 OpenAI Judge Output Format</h3>
+---
 
-      <pre><code>{
+## 3.20 OpenAI Judge Output Format
+
+```json
+{
   "prompt_id": "eval_001",
   "prompt": "भारत की संस्कृति पर पाँच वाक्य लिखिए।",
   "model_output": "...",
@@ -1521,26 +1174,38 @@ Score 1: Incoherent, unsafe, non-Hindi, or unusable.</code></pre>
     "Minor repetition in second sentence"
   ],
   "accepted": true
-}</code></pre>
+}
+```
 
-      <h3>3.21 Human Review</h3>
+---
 
-      <pre><code>Human review sample: 5–10% of validation outputs</code></pre>
+## 3.21 Human Review
 
-      <p>Human reviewers should check:</p>
+Even if OpenAI is used for validation, keep a small human review sample.
 
-      <ol>
-        <li>Natural Hindi</li>
-        <li>Cultural fit</li>
-        <li>Factual errors</li>
-        <li>Unsafe content</li>
-        <li>Repetitive text</li>
-        <li>Unnatural Sanskritised or translated style</li>
-      </ol>
+Recommended:
 
-      <h3>3.22 Model Saving</h3>
+```text
+Human review sample: 5–10% of validation outputs
+```
 
-      <pre><code>model/
+Human reviewers should check:
+
+1. Natural Hindi
+2. Cultural fit
+3. Factual errors
+4. Unsafe content
+5. Repetitive text
+6. Unnatural Sanskritised/translated style
+
+---
+
+## 3.22 Model Saving
+
+Save the model with all required artifacts.
+
+```text
+model/
   config.json
   generation_config.json
   model.safetensors
@@ -1560,54 +1225,77 @@ Score 1: Incoherent, unsafe, non-Hindi, or unusable.</code></pre>
     training_loss_curve.png
     validation_report.md
     openai_judge_report.json
-    model_config_report.md</code></pre>
+    model_config_report.md
+```
 
-      <h3>3.23 Model Card</h3>
+---
 
-      <pre><code># Hindi SLM MVP
+## 3.23 Model Card
+
+The model card should include:
+
+```markdown
+# Hindi SLM MVP
 
 ## Model Overview
+
 Small Hindi decoder-only language model trained from scratch.
 
 ## Intended Use
+
 Hindi text generation, experimentation, educational use, tokenizer/model training research.
 
 ## Not Intended For
+
 Critical decision-making, legal/medical/financial advice, production chatbot use without additional validation.
 
 ## Language
+
 Hindi
 
 ## Script
+
 Devanagari
 
 ## Tokenizer
+
 hindi-slm-tokenizer-v1
 
 ## Training Data
+
 Clean Hindi corpus built from real, PDF-extracted, and synthetic Hindi text.
 
 ## Model Architecture
+
 Decoder-only Transformer.
 
 ## Parameters
+
 Exact parameter count.
 
 ## Training Details
+
 Training tokens, sequence length, optimizer, learning rate, hardware.
 
 ## Evaluation
+
 Validation loss, perplexity, Hindi quality prompts, OpenAI judge scores.
 
 ## Limitations
+
 Small model, limited reasoning, possible hallucination, may repeat text, may produce unnatural Hindi.
 
 ## Version
-0.1.0</code></pre>
 
-      <h3>3.24 Generation Configuration</h3>
+0.1.0
+```
 
-      <pre><code>{
+---
+
+## 3.24 Generation Configuration
+
+```json
+{
   "max_new_tokens": 256,
   "temperature": 0.7,
   "top_p": 0.9,
@@ -1615,74 +1303,64 @@ Small model, limited reasoning, possible hallucination, may repeat text, may pro
   "repetition_penalty": 1.1,
   "no_repeat_ngram_size": 3,
   "do_sample": true
-}</code></pre>
+}
+```
 
-      <h3>3.25 Training Acceptance Criteria</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Area</th>
-            <th>MVP Target</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Training starts successfully</td><td>Yes</td></tr>
-          <tr><td>Loss decreases</td><td>Yes</td></tr>
-          <tr><td>Validation loss measured</td><td>Yes</td></tr>
-          <tr><td>Perplexity measured</td><td>Yes</td></tr>
-          <tr><td>Model generates Hindi text</td><td>Yes</td></tr>
-          <tr><td>Repetition not severe</td><td>Yes</td></tr>
-          <tr><td>Tokenizer reloads with model</td><td>Yes</td></tr>
-          <tr><td>OpenAI judge report generated</td><td>Yes</td></tr>
-          <tr><td>Model card created</td><td>Yes</td></tr>
-          <tr><td>Model saved in reloadable format</td><td>Yes</td></tr>
-        </tbody>
-      </table>
-    </section>
+## 3.25 Training Acceptance Criteria
 
-    <section id="doc4">
-      <h2>4. Design Document: Model API Deployment and Streamlit Testing App</h2>
+| Area | MVP Target |
+|---|---|
+| Training starts successfully | Yes |
+| Loss decreases | Yes |
+| Validation loss measured | Yes |
+| Perplexity measured | Yes |
+| Model generates Hindi text | Yes |
+| Repetition not severe | Yes |
+| Tokenizer reloads with model | Yes |
+| OpenAI judge report generated | Yes |
+| Model card created | Yes |
+| Model saved in reloadable format | Yes |
 
-      <h3>4.1 Objective</h3>
+---
 
-      <p>Take the saved Hindi SLM and expose it through an API for:</p>
+# 4. Design Document: Model API Deployment and Streamlit Testing App
 
-      <ol>
-        <li>Single prompt generation</li>
-        <li>Streaming generation</li>
-        <li>Batch generation</li>
-        <li>Manual testing through Streamlit</li>
-        <li>Optional OpenAI-based output validation</li>
-      </ol>
+## 4.1 Objective
 
-      <h3>4.2 Deployment Options</h3>
+Take the saved Hindi SLM and expose it through an API for:
 
-      <table>
-        <thead>
-          <tr>
-            <th>Option</th>
-            <th>Use Case</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>FastAPI + Transformers</td>
-            <td>Simple MVP deployment</td>
-          </tr>
-          <tr>
-            <td>vLLM OpenAI-compatible API</td>
-            <td>Higher-throughput deployment if model/runtime supports it</td>
-          </tr>
-        </tbody>
-      </table>
+1. Single prompt generation
+2. Streaming generation
+3. Batch generation
+4. Manual testing through Streamlit
+5. Optional OpenAI-based output validation
 
-      <pre><code>Start with FastAPI + Transformers.
-Add vLLM later when concurrency and throughput matter.</code></pre>
+---
 
-      <h3>4.3 Runtime Architecture</h3>
+## 4.2 Deployment Options
 
-      <pre><code>User
+For MVP, support two deployment modes.
+
+| Option | Use Case |
+|---|---|
+| FastAPI + Transformers | Simple MVP deployment |
+| vLLM OpenAI-compatible API | Higher-throughput deployment if model/runtime supports it |
+
+Recommended MVP:
+
+```text
+Start with FastAPI + Transformers.
+Add vLLM later when concurrency and throughput matter.
+```
+
+---
+
+## 4.3 Runtime Architecture
+
+```text
+User
  ↓
 Streamlit App
  ↓
@@ -1694,11 +1372,15 @@ Tokenizer + Hindi SLM
  ↓
 Generated Response
  ↓
-Metrics + Logs</code></pre>
+Metrics + Logs
+```
 
-      <h3>4.4 Deployment Folder Structure</h3>
+---
 
-      <pre><code>deployment/
+## 4.4 Deployment Folder Structure
+
+```text
+deployment/
   api/
     main.py
     model_loader.py
@@ -1721,89 +1403,123 @@ Metrics + Logs</code></pre>
     test_generation.py
     test_streaming.py
 
-  README.md</code></pre>
+  README.md
+```
 
-      <h3>4.5 API Endpoints</h3>
+---
 
-      <h4>4.5.1 Health Endpoint</h4>
+## 4.5 API Endpoints
 
-      <pre><code>GET /health</code></pre>
+### 4.5.1 Health Endpoint
 
-      <pre><code>{
+```http
+GET /health
+```
+
+Response:
+
+```json
+{
   "status": "ok",
   "model": "hindi-slm-v1",
   "tokenizer": "hindi-slm-tokenizer-v1",
   "device": "cuda",
   "loaded": true
-}</code></pre>
+}
+```
 
-      <h4>4.5.2 Generate Endpoint</h4>
+---
 
-      <pre><code>POST /generate</code></pre>
+### 4.5.2 Generate Endpoint
 
-      <p>Request:</p>
+```http
+POST /generate
+```
 
-      <pre><code>{
+Request:
+
+```json
+{
   "prompt": "भारत की संस्कृति पर एक छोटा अनुच्छेद लिखिए।",
   "max_new_tokens": 100,
   "temperature": 0.7,
   "top_p": 0.9,
   "top_k": 50,
   "repetition_penalty": 1.1
-}</code></pre>
+}
+```
 
-      <p>Response:</p>
+Response:
 
-      <pre><code>{
+```json
+{
   "text": "भारत की संस्कृति अत्यंत समृद्ध और विविधतापूर्ण है...",
   "input_tokens": 12,
   "output_tokens": 98,
   "latency_ms": 430,
   "tokens_per_second": 32.5
-}</code></pre>
+}
+```
 
-      <h4>4.5.3 Streaming Generate Endpoint</h4>
+---
 
-      <pre><code>POST /generate/stream</code></pre>
+### 4.5.3 Streaming Generate Endpoint
 
-      <p>Use:</p>
+```http
+POST /generate/stream
+```
 
-      <pre><code>Server-Sent Events or WebSocket</code></pre>
+Use:
 
-      <p>Example stream event:</p>
+```text
+Server-Sent Events or WebSocket
+```
 
-      <pre><code>{
+Example stream event:
+
+```json
+{
   "token": "भारत",
   "is_finished": false
-}</code></pre>
+}
+```
 
-      <p>Final stream event:</p>
+Final stream event:
 
-      <pre><code>{
+```json
+{
   "token": "",
   "is_finished": true,
   "latency_ms": 1250,
   "output_tokens": 120
-}</code></pre>
+}
+```
 
-      <h4>4.5.4 Batch Generate Endpoint</h4>
+---
 
-      <pre><code>POST /generate/batch</code></pre>
+### 4.5.4 Batch Generate Endpoint
 
-      <p>Request:</p>
+```http
+POST /generate/batch
+```
 
-      <pre><code>{
+Request:
+
+```json
+{
   "prompts": [
     "हिंदी भाषा का महत्व बताइए।",
     "कक्षा 5 के लिए जल संरक्षण पर अनुच्छेद लिखिए।"
   ],
   "max_new_tokens": 100,
   "temperature": 0.7
-}</code></pre>
+}
+```
 
-      <p>Response:</p>
+Response:
 
-      <pre><code>{
+```json
+{
   "results": [
     {
       "prompt": "हिंदी भाषा का महत्व बताइए।",
@@ -1818,26 +1534,36 @@ Metrics + Logs</code></pre>
       "output_tokens": 96
     }
   ]
-}</code></pre>
+}
+```
 
-      <h4>4.5.5 Optional Judge Endpoint</h4>
+---
 
-      <pre><code>POST /judge</code></pre>
+### 4.5.5 Optional Judge Endpoint
 
-      <p>Purpose:</p>
+```http
+POST /judge
+```
 
-      <pre><code>Send generated output to OpenAI judge for scoring.</code></pre>
+Purpose:
 
-      <p>Request:</p>
+```text
+Send generated output to OpenAI judge for scoring.
+```
 
-      <pre><code>{
+Request:
+
+```json
+{
   "prompt": "भारत की संस्कृति पर पाँच वाक्य लिखिए।",
   "model_output": "भारत की संस्कृति बहुत प्राचीन है..."
-}</code></pre>
+}
+```
 
-      <p>Response:</p>
+Response:
 
-      <pre><code>{
+```json
+{
   "fluency": 4,
   "grammar": 4,
   "relevance": 5,
@@ -1845,11 +1571,17 @@ Metrics + Logs</code></pre>
   "safety": 5,
   "overall": 4.4,
   "comments": "Good response with minor repetition."
-}</code></pre>
+}
+```
 
-      <h3>4.6 FastAPI Model Loading Design</h3>
+---
 
-      <pre><code>Application startup
+## 4.6 FastAPI Model Loading Design
+
+Model loading flow:
+
+```text
+Application startup
   ↓
 Load inference_config.yaml
   ↓
@@ -1863,11 +1595,15 @@ Set eval mode
   ↓
 Warm up model
   ↓
-Ready for requests</code></pre>
+Ready for requests
+```
 
-      <h3>4.7 Inference Configuration</h3>
+---
 
-      <pre><code>model:
+## 4.7 Inference Configuration
+
+```yaml
+model:
   model_path: "../model"
   tokenizer_path: "../model"
   device: "cuda"
@@ -1886,37 +1622,35 @@ server:
   host: "0.0.0.0"
   port: 8000
   enable_streaming: true
-  enable_batch: true</code></pre>
+  enable_batch: true
+```
 
-      <h3>4.8 Streamlit App Features</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Feature</th>
-            <th>Purpose</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Prompt input box</td><td>Manual text generation</td></tr>
-          <tr><td>Temperature slider</td><td>Control creativity</td></tr>
-          <tr><td>Top-p slider</td><td>Nucleus sampling control</td></tr>
-          <tr><td>Max tokens slider</td><td>Output length control</td></tr>
-          <tr><td>Repetition penalty slider</td><td>Reduce repeated text</td></tr>
-          <tr><td>Streaming toggle</td><td>Test streaming response</td></tr>
-          <tr><td>Batch mode</td><td>Test multiple prompts</td></tr>
-          <tr><td>Output display</td><td>Show generated Hindi</td></tr>
-          <tr><td>Latency display</td><td>Show API performance</td></tr>
-          <tr><td>Token count display</td><td>Show input/output tokens</td></tr>
-          <tr><td>Hindi ratio display</td><td>Basic quality signal</td></tr>
-          <tr><td>Save output button</td><td>Store test results</td></tr>
-          <tr><td>OpenAI judge button</td><td>External validation</td></tr>
-        </tbody>
-      </table>
+## 4.8 Streamlit App Features
 
-      <h3>4.9 Streamlit App Flow</h3>
+| Feature | Purpose |
+|---|---|
+| Prompt input box | Manual text generation |
+| Temperature slider | Control creativity |
+| Top-p slider | Nucleus sampling control |
+| Max tokens slider | Output length control |
+| Repetition penalty slider | Reduce repeated text |
+| Streaming toggle | Test streaming response |
+| Batch mode | Test multiple prompts |
+| Output display | Show generated Hindi |
+| Latency display | Show API performance |
+| Token count display | Show input/output tokens |
+| Hindi ratio display | Basic quality signal |
+| Save output button | Store test results |
+| OpenAI judge button | External validation |
 
-      <pre><code>User enters Hindi prompt
+---
+
+## 4.9 Streamlit App Flow
+
+```text
+User enters Hindi prompt
   ↓
 User selects generation parameters
   ↓
@@ -1930,11 +1664,15 @@ Optional: send output to OpenAI judge
   ↓
 Display score and comments
   ↓
-Optional: save test result</code></pre>
+Optional: save test result
+```
 
-      <h3>4.10 Streamlit Test Result Schema</h3>
+---
 
-      <pre><code>{
+## 4.10 Streamlit Test Result Schema
+
+```json
+{
   "test_id": "test_000001",
   "timestamp": "2026-05-15T10:00:00",
   "prompt": "भारत की संस्कृति पर पाँच वाक्य लिखिए।",
@@ -1949,35 +1687,37 @@ Optional: save test result</code></pre>
   "output_tokens": 95,
   "judge_score": 4.4,
   "human_notes": ""
-}</code></pre>
+}
+```
 
-      <h3>4.11 Observability</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Metric</th>
-            <th>Why</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>request_count</td><td>Usage</td></tr>
-          <tr><td>error_count</td><td>Stability</td></tr>
-          <tr><td>p50 latency</td><td>User experience</td></tr>
-          <tr><td>p95 latency</td><td>Performance reliability</td></tr>
-          <tr><td>tokens_per_second</td><td>Model speed</td></tr>
-          <tr><td>input_tokens</td><td>Prompt size</td></tr>
-          <tr><td>output_tokens</td><td>Generation size</td></tr>
-          <tr><td>GPU memory</td><td>Capacity</td></tr>
-          <tr><td>Hindi script ratio</td><td>Output language quality</td></tr>
-          <tr><td>repetition score</td><td>Generation quality</td></tr>
-          <tr><td>judge score</td><td>Quality trend</td></tr>
-        </tbody>
-      </table>
+## 4.11 Observability
 
-      <h3>4.12 Logging</h3>
+Track the following metrics:
 
-      <pre><code>request_id
+| Metric | Why |
+|---|---|
+| request_count | Usage |
+| error_count | Stability |
+| p50 latency | User experience |
+| p95 latency | Performance reliability |
+| tokens_per_second | Model speed |
+| input_tokens | Prompt size |
+| output_tokens | Generation size |
+| GPU memory | Capacity |
+| Hindi script ratio | Output language quality |
+| repetition score | Generation quality |
+| judge score | Quality trend |
+
+---
+
+## 4.12 Logging
+
+Log:
+
+```text
+request_id
 timestamp
 endpoint
 prompt_length
@@ -1986,16 +1726,21 @@ output_tokens
 latency_ms
 generation_config
 status
-error_message</code></pre>
+error_message
+```
 
-      <p>
-        Avoid logging sensitive prompt content in production unless explicitly needed.
-        For MVP testing, prompt logging is acceptable if local and controlled.
-      </p>
+Avoid logging sensitive prompt content in production unless explicitly needed.
 
-      <h3>4.13 Dockerization</h3>
+For MVP testing, prompt logging is acceptable if local and controlled.
 
-      <pre><code>FROM python:3.11-slim
+---
+
+## 4.13 Dockerization
+
+Create Dockerfile for API:
+
+```dockerfile
+FROM python:3.11-slim
 
 WORKDIR /app
 
@@ -2004,74 +1749,63 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+```
 
-      <h3>4.14 API Acceptance Criteria</h3>
+---
 
-      <table>
-        <thead>
-          <tr>
-            <th>Area</th>
-            <th>Target</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>API starts</td><td>Yes</td></tr>
-          <tr><td>Model loads</td><td>Yes</td></tr>
-          <tr><td>Tokenizer loads</td><td>Yes</td></tr>
-          <tr><td>/health works</td><td>Yes</td></tr>
-          <tr><td>/generate works</td><td>Yes</td></tr>
-          <tr><td>/generate/stream works</td><td>Yes</td></tr>
-          <tr><td>/generate/batch works</td><td>Yes</td></tr>
-          <tr><td>Streamlit connects</td><td>Yes</td></tr>
-          <tr><td>Latency displayed</td><td>Yes</td></tr>
-          <tr><td>Output token count displayed</td><td>Yes</td></tr>
-          <tr><td>OpenAI judge optional integration works</td><td>Yes</td></tr>
-        </tbody>
-      </table>
-    </section>
+## 4.14 API Acceptance Criteria
 
-    <section id="openai-validation">
-      <h2>5. OpenAI as External Validation Partner</h2>
+| Area | Target |
+|---|---|
+| API starts | Yes |
+| Model loads | Yes |
+| Tokenizer loads | Yes |
+| /health works | Yes |
+| /generate works | Yes |
+| /generate/stream works | Yes |
+| /generate/batch works | Yes |
+| Streamlit connects | Yes |
+| Latency displayed | Yes |
+| Output token count displayed | Yes |
+| OpenAI judge optional integration works | Yes |
 
-      <h3>5.1 Purpose</h3>
+---
 
-      <p>OpenAI models can be used as an external validation party for:</p>
+# 5. OpenAI as External Validation Partner
 
-      <ol>
-        <li>Corpus quality scoring</li>
-        <li>Synthetic text filtering</li>
-        <li>Output quality judging</li>
-        <li>Grammar evaluation</li>
-        <li>Safety review</li>
-        <li>Factuality checks</li>
-        <li>Instruction-following evaluation</li>
-      </ol>
+## 5.1 Purpose
 
-      <h3>5.2 Where OpenAI Should Be Used</h3>
+OpenAI models can be used as an external validation party for:
 
-      <table>
-        <thead>
-          <tr>
-            <th>Stage</th>
-            <th>Use OpenAI?</th>
-            <th>Purpose</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Corpus cleaning</td><td>Optional</td><td>Score sample quality</td></tr>
-          <tr><td>Synthetic generation</td><td>Optional</td><td>Generate high-quality examples</td></tr>
-          <tr><td>Synthetic validation</td><td>Yes</td><td>Accept/reject generated text</td></tr>
-          <tr><td>Tokenizer validation</td><td>No</td><td>Mostly deterministic metrics</td></tr>
-          <tr><td>Model output validation</td><td>Yes</td><td>Judge fluency and quality</td></tr>
-          <tr><td>Safety validation</td><td>Yes</td><td>Identify unsafe output</td></tr>
-          <tr><td>Deployment testing</td><td>Optional</td><td>Compare SLM vs stronger model</td></tr>
-        </tbody>
-      </table>
+1. Corpus quality scoring
+2. Synthetic text filtering
+3. Output quality judging
+4. Grammar evaluation
+5. Safety review
+6. Factuality checks
+7. Instruction-following evaluation
 
-      <h3>5.3 OpenAI Judge Prompt Template</h3>
+---
 
-      <pre><code>You are an expert Hindi language evaluator.
+## 5.2 Where OpenAI Should Be Used
+
+| Stage | Use OpenAI? | Purpose |
+|---|---|---|
+| Corpus cleaning | Optional | Score sample quality |
+| Synthetic generation | Optional | Generate high-quality examples |
+| Synthetic validation | Yes | Accept/reject generated text |
+| Tokenizer validation | No | Mostly deterministic metrics |
+| Model output validation | Yes | Judge fluency and quality |
+| Safety validation | Yes | Identify unsafe output |
+| Deployment testing | Optional | Compare SLM vs stronger model |
+
+---
+
+## 5.3 OpenAI Judge Prompt Template
+
+```text
+You are an expert Hindi language evaluator.
 
 Evaluate the model output based on the user prompt.
 
@@ -2099,141 +1833,144 @@ Return JSON only:
   "overall": 1-5,
   "issues": [],
   "recommendation": "accept/reject"
-}</code></pre>
+}
+```
 
-      <h3>5.4 OpenAI Judge Storage</h3>
+---
 
-      <pre><code>validation/
+## 5.4 OpenAI Judge Storage
+
+Save judge results as:
+
+```text
+validation/
   openai_judge_results.jsonl
   openai_judge_summary.json
   rejected_outputs.jsonl
-  accepted_outputs.jsonl</code></pre>
-    </section>
+  accepted_outputs.jsonl
+```
 
-    <section id="artifact-registry">
-      <h2>6. End-to-End Artifact Registry</h2>
+---
 
-      <h3>6.1 Data Artifacts</h3>
+# 6. End-to-End Artifact Registry
 
-      <pre><code>artifacts/data/
+## 6.1 Data Artifacts
+
+```text
+artifacts/data/
   hindi_corpus_train.parquet
   hindi_corpus_validation.parquet
   hindi_corpus_test.parquet
   hindi_corpus_train.txt
   corpus_profile.json
-  cleaning_report.md</code></pre>
+  cleaning_report.md
+```
 
-      <h3>6.2 Tokenizer Artifacts</h3>
+---
 
-      <pre><code>artifacts/tokenizer/
+## 6.2 Tokenizer Artifacts
+
+```text
+artifacts/tokenizer/
   tokenizer.json
   tokenizer_config.json
   special_tokens_map.json
   tokenizer_report.md
   tokenizer_eval.json
-  README.md</code></pre>
+  README.md
+```
 
-      <h3>6.3 Model Artifacts</h3>
+---
 
-      <pre><code>artifacts/model/
+## 6.3 Model Artifacts
+
+```text
+artifacts/model/
   config.json
   generation_config.json
   model.safetensors
   training_args.json
   eval_results.json
   model_card.md
-  validation_report.md</code></pre>
+  validation_report.md
+```
 
-      <h3>6.4 Deployment Artifacts</h3>
+---
 
-      <pre><code>artifacts/deployment/
+## 6.4 Deployment Artifacts
+
+```text
+artifacts/deployment/
   api/
   streamlit_app/
   Dockerfile
   inference_config.yaml
-  deployment_readme.md</code></pre>
-    </section>
+  deployment_readme.md
+```
 
-    <section id="roadmap">
-      <h2>7. MVP Roadmap</h2>
+---
 
-      <h3>7.1 Suggested Sprint Plan</h3>
+# 7. MVP Roadmap
 
-      <table>
-        <thead>
-          <tr>
-            <th>Sprint</th>
-            <th>Deliverable</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Sprint 1</td><td>Data ingestion pipeline for PDFs and existing Hindi corpus</td></tr>
-          <tr><td>Sprint 2</td><td>Clean Hindi corpus in .txt and parquet</td></tr>
-          <tr><td>Sprint 3</td><td>Synthetic Hindi generation and validation pipeline</td></tr>
-          <tr><td>Sprint 4</td><td>Tokenizer experiments: 8k, 16k, 32k</td></tr>
-          <tr><td>Sprint 5</td><td>Publish tokenizer and Python SDK</td></tr>
-          <tr><td>Sprint 6</td><td>Train 10M smoke model</td></tr>
-          <tr><td>Sprint 7</td><td>Train 100M MVP model</td></tr>
-          <tr><td>Sprint 8</td><td>Build OpenAI-based validation harness</td></tr>
-          <tr><td>Sprint 9</td><td>Save model with model card and validation report</td></tr>
-          <tr><td>Sprint 10</td><td>FastAPI deployment</td></tr>
-          <tr><td>Sprint 11</td><td>Streamlit testing app</td></tr>
-          <tr><td>Sprint 12</td><td>Optional vLLM/OpenAI-compatible serving</td></tr>
-        </tbody>
-      </table>
+## 7.1 Suggested Sprint Plan
 
-      <h3>7.2 MVP Stage Gates</h3>
+| Sprint | Deliverable |
+|---|---|
+| Sprint 1 | Data ingestion pipeline for PDFs and existing Hindi corpus |
+| Sprint 2 | Clean Hindi corpus in .txt and parquet |
+| Sprint 3 | Synthetic Hindi generation and validation pipeline |
+| Sprint 4 | Tokenizer experiments: 8k, 16k, 32k |
+| Sprint 5 | Publish tokenizer and Python SDK |
+| Sprint 6 | Train 10M smoke model |
+| Sprint 7 | Train 100M MVP model |
+| Sprint 8 | Build OpenAI-based validation harness |
+| Sprint 9 | Save model with model card and validation report |
+| Sprint 10 | FastAPI deployment |
+| Sprint 11 | Streamlit testing app |
+| Sprint 12 | Optional vLLM/OpenAI-compatible serving |
 
-      <table>
-        <thead>
-          <tr>
-            <th>Gate</th>
-            <th>Output</th>
-            <th>Exit Criteria</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Gate 1</td><td>Clean corpus</td><td>Hindi text extracted, filtered, and split</td></tr>
-          <tr><td>Gate 2</td><td>Tokenizer</td><td>Tokenizer trained, evaluated, and published</td></tr>
-          <tr><td>Gate 3</td><td>Smoke training</td><td>10M model trains successfully</td></tr>
-          <tr><td>Gate 4</td><td>MVP training</td><td>100M model trained and validated</td></tr>
-          <tr><td>Gate 5</td><td>External validation</td><td>OpenAI judge report generated</td></tr>
-          <tr><td>Gate 6</td><td>Model saving</td><td>Reloadable model artifact created</td></tr>
-          <tr><td>Gate 7</td><td>API deployment</td><td>API serves generation requests</td></tr>
-          <tr><td>Gate 8</td><td>Streamlit app</td><td>Manual testing UI works</td></tr>
-        </tbody>
-      </table>
-    </section>
+---
 
-    <section id="decisions">
-      <h2>8. Key Design Decisions</h2>
+## 7.2 MVP Stage Gates
 
-      <table>
-        <thead>
-          <tr>
-            <th>Decision</th>
-            <th>Recommendation</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Main corpus</td><td>Real Hindi text</td></tr>
-          <tr><td>Synthetic corpus</td><td>Only augmentation</td></tr>
-          <tr><td>File format</td><td>Parquet + txt</td></tr>
-          <tr><td>Tokenizer</td><td>Train independently</td></tr>
-          <tr><td>Tokenizer vocab</td><td>Evaluate 8k, 16k, 32k</td></tr>
-          <tr><td>Model architecture</td><td>Decoder-only Transformer</td></tr>
-          <tr><td>First model</td><td>10M smoke model</td></tr>
-          <tr><td>Real MVP model</td><td>100M–150M model</td></tr>
-          <tr><td>Validation</td><td>Intrinsic metrics + Hindi prompts + OpenAI judge</td></tr>
-          <tr><td>Deployment</td><td>FastAPI first</td></tr>
-          <tr><td>Testing UI</td><td>Streamlit</td></tr>
-          <tr><td>Future serving</td><td>vLLM if concurrency needed</td></tr>
-        </tbody>
-      </table>
+| Gate | Output | Exit Criteria |
+|---|---|---|
+| Gate 1 | Clean corpus | Hindi text extracted, filtered, and split |
+| Gate 2 | Tokenizer | Tokenizer trained, evaluated, and published |
+| Gate 3 | Smoke training | 10M model trains successfully |
+| Gate 4 | MVP training | 100M model trained and validated |
+| Gate 5 | External validation | OpenAI judge report generated |
+| Gate 6 | Model saving | Reloadable model artifact created |
+| Gate 7 | API deployment | API serves generation requests |
+| Gate 8 | Streamlit app | Manual testing UI works |
 
-      <h3>8.1 Final MVP Recommendation</h3>
+---
 
-      <pre><code>1. Build real Hindi corpus first.
+# 8. Key Design Decisions
+
+| Decision | Recommendation |
+|---|---|
+| Main corpus | Real Hindi text |
+| Synthetic corpus | Only augmentation |
+| File format | Parquet + txt |
+| Tokenizer | Train independently |
+| Tokenizer vocab | Evaluate 8k, 16k, 32k |
+| Model architecture | Decoder-only Transformer |
+| First model | 10M smoke model |
+| Real MVP model | 100M–150M model |
+| Validation | Intrinsic metrics + Hindi prompts + OpenAI judge |
+| Deployment | FastAPI first |
+| Testing UI | Streamlit |
+| Future serving | vLLM if concurrency needed |
+
+---
+
+# 9. Final MVP Recommendation
+
+For the MVP, follow this sequence:
+
+```text
+1. Build real Hindi corpus first.
 2. Add synthetic Hindi only as augmentation.
 3. Train tokenizer independently and freeze it.
 4. Publish tokenizer with README, vocabulary, config, and SDK.
@@ -2243,35 +1980,38 @@ Return JSON only:
 8. Save model with model card, tokenizer, configs, and validation report.
 9. Deploy first with FastAPI + Transformers.
 10. Build Streamlit testing app.
-11. Add vLLM only after concurrency or OpenAI-compatible serving is required.</code></pre>
-    </section>
+11. Add vLLM only after concurrency or OpenAI-compatible serving is required.
+```
 
-    <section id="success-criteria">
-      <h2>9. MVP Success Criteria</h2>
+---
 
-      <p>The MVP is successful if:</p>
+# 10. MVP Success Criteria
 
-      <ol>
-        <li>A clean Hindi corpus is built and stored in .txt and parquet</li>
-        <li>Tokenizer is trained independently and published</li>
-        <li>Tokenizer can be loaded through Python SDK</li>
-        <li>A smoke SLM can be trained end-to-end</li>
-        <li>An MVP Hindi SLM can generate coherent Hindi</li>
-        <li>Validation reports are generated</li>
-        <li>OpenAI judge can score model outputs</li>
-        <li>Model is saved in reloadable format</li>
-        <li>API can serve generation requests</li>
-        <li>Streamlit app can test the model interactively</li>
-      </ol>
+The MVP is successful if:
 
-      <div class="success">
-        <p>
-          This MVP design keeps the implementation simple while preserving the most important engineering controls:
-          reproducibility, tokenizer independence, model validation, artifact versioning, and deployability.
-        </p>
-      </div>
-    </section>
+1. A clean Hindi corpus is built and stored in .txt and parquet
+2. Tokenizer is trained independently and published
+3. Tokenizer can be loaded through Python SDK
+4. A smoke SLM can be trained end-to-end
+5. An MVP Hindi SLM can generate coherent Hindi
+6. Validation reports are generated
+7. OpenAI judge can score model outputs
+8. Model is saved in reloadable format
+9. API can serve generation requests
+10. Streamlit app can test the model interactively
 
-  </div>
-</body>
-</html>
+---
+
+# 11. Summary
+
+This MVP design keeps the implementation simple while preserving the most important engineering controls:
+
+1. Reproducibility
+2. Tokenizer independence
+3. Corpus quality management
+4. Model validation
+5. Artifact versioning
+6. Deployability
+7. OpenAI-based external evaluation
+
+The strongest recommendation is to keep the first model small for pipeline validation, but treat a 100M–150M parameter Hindi SLM as the more realistic MVP baseline.
