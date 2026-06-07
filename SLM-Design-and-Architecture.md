@@ -1,1967 +1,950 @@
-# Agentic Data Onboarding Platform: User Interaction Design Through Use Cases
-
-## 1. Document Purpose
-
-This document defines the user interaction design for the Agentic Data Onboarding Platform MVP.
-
-The purpose of this document is to describe how stakeholders, admins, and the system interact with the platform across major onboarding scenarios.
-
-This document is intended to support later design of:
-
-- UI screens
-- API contracts
-- Backend workflows
-- Processing journal events
-- Notification flows
-- Status models
-- Storage interactions
-
-This document does not define detailed UI wireframes or API specifications. It defines interaction-level use cases that can be converted into screen flows and API designs later.
-
----
-
-## 2. MVP Interaction Scope
-
-The MVP interaction design covers the following user journeys:
-
-- Stakeholder logs in and accesses tenant workspace
-- Stakeholder uploads a CSV file
-- System creates a batch
-- System stores the raw file
-- System performs basic validation
-- System checks schema drift against previous successful load
-- System performs simple validation
-- System stores processed file or bad records
-- System sends notification
-- Stakeholder views processing status
-- Stakeholder views failure reason and bad-records reference
-- Admin views upload history
-- Admin searches processing journal
-- Admin reviews schema drift and processing failures
-
----
-
-## 3. Out of Scope for MVP Interaction Design
-
-The following interactions are excluded from MVP:
-
-- Rule lifecycle management
-- Rule approval workflow
-- Rule versioning
-- Schema registry management
-- Formal schema baseline management
-- Schema version approval
-- Data classification workflow
-- PII detection or masking workflow
-- Prompt-injection review workflow
-- Advanced security administration
-- Tenant quota administration
-- Cost dashboard
-- Advanced observability dashboard
-- Auto-remediation workflow
-- Row-level correction UI
-- Manual reprocessing workflow unless added in a later release
-
----
-
-## 4. Primary Actors
-
-| Actor | Description |
-|---|---|
-| Stakeholder | User who uploads CSV files and monitors their processing status. |
-| Admin | Platform operator who views upload history, failures, schema drift events, bad-records references, and journal entries. |
-| System | Backend platform components responsible for file storage, validation, schema drift detection, bad-records handling, notification, and journal creation. |
-| Notification Service | Service responsible for sending success, failure, and drift notifications. |
-| Storage Service | Service responsible for storing raw files, processed files, bad records, and journal artifacts. |
-| Validation Service | Service responsible for basic validation and simple file validation. |
-| Schema Check Service | Service responsible for comparing current uploaded schema with previous successful load schema. |
-| Journal Service | Service responsible for writing and retrieving processing journal events. |
-
----
-
-## 5. Key UI Modules Needed Later
-
-| UI Module | Purpose |
-|---|---|
-| Login / Access Entry | Allows user to enter the platform. |
-| Tenant Workspace | Shows tenant-specific onboarding area. |
-| Dataset Selection | Allows user to select the dataset for upload. |
-| File Upload Page | Allows stakeholder to upload CSV file. |
-| Upload Confirmation Page | Shows batch ID and initial upload status. |
-| Processing Status Page | Shows lifecycle status of uploaded file. |
-| Upload History Page | Shows past uploads for tenant or user. |
-| Failure Details Page | Shows failure reason and bad-records reference. |
-| Schema Drift Details Page | Shows detected schema differences. |
-| Processing Journal View | Shows lifecycle events for a batch. |
-| Admin Dashboard | Allows admin to search and review uploads across tenants. |
-| Notification Center | Shows notification history, if required in MVP. |
-
----
-
-## 6. Key API Capability Areas Needed Later
-
-| API Area | Purpose |
-|---|---|
-| Tenant API | Fetch tenant context and available datasets. |
-| Dataset API | Fetch datasets available for upload. |
-| Upload API | Create upload request and batch ID. |
-| File Storage API | Store raw files, processed files, and bad records. |
-| Validation API | Trigger and retrieve validation results. |
-| Schema Check API | Compare current schema with previous successful load schema. |
-| Status API | Retrieve current processing status by batch ID. |
-| Journal API | Retrieve processing journal events. |
-| Notification API | Send and track notifications. |
-| Admin Search API | Search uploads and journal events across tenants. |
-
----
-
-# 7. End-to-End User Journey
-
-## 7.1 Happy Path Journey
-
-```text
-Stakeholder opens platform
-        ↓
-Stakeholder selects tenant workspace
-        ↓
-Stakeholder selects dataset
-        ↓
-Stakeholder uploads CSV file
-        ↓
-System creates batch ID
-        ↓
-System stores raw file
-        ↓
-System performs basic validation
-        ↓
-System compares schema with previous successful load
-        ↓
-No schema drift detected
-        ↓
-System performs simple validation
-        ↓
-Validation passes
-        ↓
-System stores processed file
-        ↓
-System updates journal
-        ↓
-System sends success notification
-        ↓
-Stakeholder views processed status
-```
-
----
-
-## 7.2 Failure Path Journey
-
-```text
-Stakeholder uploads CSV file
-        ↓
-System creates batch ID
-        ↓
-System stores raw file
-        ↓
-System performs validation
-        ↓
-Validation fails
-        ↓
-System stores failed file or bad records in tenant-specific bad-records storage
-        ↓
-System updates journal
-        ↓
-System sends failure notification
-        ↓
-Stakeholder opens status page
-        ↓
-Stakeholder views failure reason and bad-records reference
-```
-
----
-
-## 7.3 Schema Drift Journey
-
-```text
-Stakeholder uploads CSV file
-        ↓
-System creates batch ID
-        ↓
-System stores raw file
-        ↓
-System extracts current schema
-        ↓
-System retrieves schema from previous successful load
-        ↓
-System compares schemas
-        ↓
-Schema drift detected
-        ↓
-System stops or pauses processing
-        ↓
-System records schema drift details in journal
-        ↓
-System sends schema drift notification
-        ↓
-Stakeholder or admin views schema drift details
-```
-
----
-
-# 8. Use Case Inventory
-
-| Use Case ID | Use Case Name | Primary Actor |
-|---|---|---|
-| UC-001 | Access Tenant Workspace | Stakeholder |
-| UC-002 | View Dataset Upload Page | Stakeholder |
-| UC-003 | Upload CSV File | Stakeholder |
-| UC-004 | Create Upload Batch | System |
-| UC-005 | Store Raw File | System |
-| UC-006 | Perform Basic File Validation | System |
-| UC-007 | Handle Basic Validation Failure | System |
-| UC-008 | Detect First Load | System |
-| UC-009 | Perform Previous-Load Schema Drift Check | System |
-| UC-010 | Handle Schema Drift | System |
-| UC-011 | Perform Simple Validation | System |
-| UC-012 | Handle Validation Success | System |
-| UC-013 | Handle Validation Failure and Store Bad Records | System |
-| UC-014 | Send Notification | Notification Service |
-| UC-015 | View Upload Processing Status | Stakeholder |
-| UC-016 | View Failure and Bad-Records Details | Stakeholder |
-| UC-017 | View Processing Journal for Batch | Stakeholder / Admin |
-| UC-018 | Search Upload History | Admin |
-| UC-019 | Review Schema Drift Events | Admin |
-| UC-020 | Review Failed Uploads | Admin |
-| UC-021 | Handle Duplicate Upload | System |
-| UC-022 | Handle Technical Processing Failure | System |
-
----
-
-# 9. Detailed Use Cases
-
----
-
-## UC-001: Access Tenant Workspace
-
-### Description
-
-The stakeholder accesses the platform and enters their tenant-specific workspace.
-
-### Primary Actor
-
-Stakeholder
-
-### Goal
-
-Allow stakeholder to access the correct tenant context before uploading files.
-
-### Trigger
-
-Stakeholder opens the platform.
-
-### Preconditions
-
-- Stakeholder has access to the platform.
-- Stakeholder is associated with one or more tenants.
-- Tenant workspace exists.
-
-### Main User Interaction Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | Stakeholder | Opens the platform. |
-| 2 | System | Authenticates or identifies the stakeholder. |
-| 3 | System | Retrieves tenant or stakeholder context. |
-| 4 | System | Displays available tenant workspace. |
-| 5 | Stakeholder | Selects tenant workspace if multiple tenants are available. |
-| 6 | System | Loads tenant-specific upload dashboard. |
-
-### Alternate Flows
-
-| Alternate Flow | Description |
-|---|---|
-| No tenant assigned | System displays access error or asks user to contact admin. |
-| Multiple tenants assigned | User selects the tenant before proceeding. |
-| Tenant inactive | System prevents upload and shows tenant inactive message. |
-
-### UI Data Needed
-
-| Field | Description |
-|---|---|
-| tenant_id | Tenant identifier. |
-| tenant_name | Tenant display name. |
-| user_name | Logged-in user name. |
-| user_role | Stakeholder or admin role. |
-| available_datasets | Datasets available for the selected tenant. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Get User Context | Fetch user identity, role, and tenant mapping. |
-| Get Tenant Workspace | Fetch tenant details and available datasets. |
-
-### Journal Events
-
-No file-processing journal event is required for simple workspace access.
-
----
-
-## UC-002: View Dataset Upload Page
-
-### Description
-
-The stakeholder selects a dataset and opens the upload page for that dataset.
-
-### Primary Actor
-
-Stakeholder
-
-### Goal
-
-Allow stakeholder to upload a CSV file against a specific dataset.
-
-### Trigger
-
-Stakeholder selects a dataset from tenant workspace.
-
-### Preconditions
-
-- Stakeholder has selected a tenant.
-- At least one dataset is available.
-- Stakeholder has permission to upload for the dataset.
-
-### Main User Interaction Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | Stakeholder | Opens tenant workspace. |
-| 2 | System | Displays list of datasets. |
-| 3 | Stakeholder | Selects dataset. |
-| 4 | System | Opens upload page for selected dataset. |
-| 5 | System | Displays upload instructions and accepted file type. |
-
-### UI Data Needed
-
-| Field | Description |
-|---|---|
-| dataset_id | Dataset identifier. |
-| dataset_name | Dataset name. |
-| accepted_file_type | CSV. |
-| max_file_size | MVP-supported file-size limit. |
-| last_successful_load_timestamp | Timestamp of last successful load, if available. |
-| last_successful_schema_summary | Optional schema summary from previous successful load. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Get Dataset Details | Fetch dataset metadata and upload eligibility. |
-| Get Last Successful Load Summary | Fetch previous successful load summary for display. |
-
-### Journal Events
-
-No journal event is required until file upload starts.
-
----
-
-## UC-003: Upload CSV File
-
-### Description
-
-The stakeholder uploads a CSV file for a selected tenant and dataset.
-
-### Primary Actor
-
-Stakeholder
-
-### Goal
-
-Submit a CSV file for onboarding.
-
-### Trigger
-
-Stakeholder selects a CSV file and clicks upload.
-
-### Preconditions
-
-- Stakeholder has selected tenant and dataset.
-- File is available on stakeholder machine.
-- File is expected to be CSV.
-- File size is within the agreed MVP limit.
-
-### Main User Interaction Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | Stakeholder | Clicks Upload File. |
-| 2 | UI | Opens file picker. |
-| 3 | Stakeholder | Selects CSV file. |
-| 4 | UI | Displays selected file name and size. |
-| 5 | Stakeholder | Confirms upload. |
-| 6 | System | Creates upload request. |
-| 7 | System | Generates batch ID. |
-| 8 | System | Accepts file for storage. |
-| 9 | UI | Displays upload accepted message with batch ID. |
-| 10 | UI | Redirects stakeholder to processing status page. |
-
-### Alternate Flows
-
-| Alternate Flow | Description |
-|---|---|
-| Unsupported file type | UI or system rejects file and shows message. |
-| File too large | UI or system rejects file and shows file-size message. |
-| Upload interrupted | UI shows upload failed and allows user to retry upload. |
-| Dataset not selected | UI asks stakeholder to select dataset before upload. |
-
-### UI Data Needed
-
-| Field | Description |
-|---|---|
-| tenant_id | Selected tenant. |
-| dataset_id | Selected dataset. |
-| file_name | Selected file name. |
-| file_size | Selected file size. |
-| uploaded_by | User uploading the file. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Create Upload Batch | Create batch ID and upload metadata record. |
-| Upload File | Upload file to tenant-specific raw storage. |
-| Get Upload Status | Retrieve status after upload. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Upload Requested | Uploaded |
-| Batch Created | Uploaded |
-| File Upload Accepted | Uploaded |
-
----
-
-## UC-004: Create Upload Batch
-
-### Description
-
-The system creates a unique batch for each uploaded file.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Create traceable processing identity for the uploaded file.
-
-### Trigger
-
-Stakeholder submits file upload.
-
-### Preconditions
-
-- Tenant ID is known.
-- Dataset ID is known.
-- File metadata is available.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Receives upload request. |
-| 2 | System | Validates tenant and dataset context. |
-| 3 | System | Generates unique batch ID. |
-| 4 | System | Captures file metadata. |
-| 5 | System | Creates initial batch record. |
-| 6 | System | Writes journal entry. |
-| 7 | System | Returns batch ID to UI. |
-
-### System Data Created
-
-| Field | Description |
-|---|---|
-| batch_id | Unique processing batch identifier. |
-| tenant_id | Tenant identifier. |
-| dataset_id | Dataset identifier. |
-| file_name | Uploaded file name. |
-| file_size | Uploaded file size. |
-| upload_timestamp | Upload timestamp. |
-| uploaded_by | User who uploaded file. |
-| status | Initial batch status. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| POST /upload-batches | Create a batch for file upload. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Batch Created | Uploaded |
-
----
-
-## UC-005: Store Raw File
-
-### Description
-
-The system stores the uploaded CSV file in tenant-specific raw storage.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Persist the uploaded file before validation begins.
-
-### Trigger
-
-Upload batch is created and file upload begins.
-
-### Preconditions
-
-- Batch ID exists.
-- Tenant-specific raw storage path exists.
-- File is available for storage.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Receives uploaded file stream or file object. |
-| 2 | System | Determines tenant-specific raw storage path. |
-| 3 | System | Stores raw file. |
-| 4 | System | Generates raw file storage reference. |
-| 5 | System | Updates batch status to Raw File Stored. |
-| 6 | System | Writes journal entry. |
-
-### Storage Path Example
-
-```text
-/storage/{tenant_id}/raw/{dataset_name}/{batch_id}/{file_name}
-```
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Store Raw File | Store uploaded file in raw storage. |
-| Update Batch Status | Update status to Raw File Stored. |
-| Write Journal Event | Record raw file storage event. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Raw File Stored | Raw File Stored |
-
----
-
-## UC-006: Perform Basic File Validation
-
-### Description
-
-The system performs basic validation on the uploaded file before schema drift detection.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Ensure the file is suitable for further processing.
-
-### Trigger
-
-Raw file has been stored successfully.
-
-### Preconditions
-
-- Raw file exists.
-- Batch ID exists.
-- Tenant and dataset are known.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Opens the raw file. |
-| 2 | System | Checks file extension or format. |
-| 3 | System | Checks file readability. |
-| 4 | System | Checks file is not empty. |
-| 5 | System | Checks header row exists. |
-| 6 | System | Checks file size is within MVP limit. |
-| 7 | System | Updates status based on result. |
-| 8 | System | Writes journal entry. |
-
-### Basic Validation Checks
-
-| Check | Expected Result |
-|---|---|
-| File type | CSV |
-| File readability | File can be opened and parsed. |
-| File empty check | File has content. |
-| Header check | File has header row. |
-| Size check | File size is within MVP-supported limit. |
-
-### Success Outcome
-
-File proceeds to schema drift detection.
-
-### Failure Outcome
-
-File is marked as Basic Validation Failed.
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Trigger Basic Validation | Start basic validation for a batch. |
-| Get Basic Validation Result | Retrieve basic validation result. |
-| Update Batch Status | Update status based on validation outcome. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Basic Validation Started | Basic Validation In Progress |
-| Basic Validation Passed | Basic Validation In Progress |
-| Basic Validation Failed | Basic Validation Failed |
-
----
-
-## UC-007: Handle Basic Validation Failure
-
-### Description
-
-The system handles files that fail basic validation.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Stop processing, preserve failed file, notify stakeholder, and update journal.
-
-### Trigger
-
-Basic file validation fails.
-
-### Preconditions
-
-- Batch ID exists.
-- Raw file exists.
-- Failure reason is known.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Marks batch as Basic Validation Failed. |
-| 2 | System | Moves or copies file to bad-records storage if required. |
-| 3 | System | Records bad-records path. |
-| 4 | System | Writes failure reason in journal. |
-| 5 | System | Triggers notification. |
-| 6 | Notification Service | Sends failure notification. |
-| 7 | System | Records notification status in journal. |
-
-### UI Outcome
-
-Stakeholder sees:
-
-- Batch ID
-- Failed status
-- Failure reason
-- Bad-records reference, if available
-- Notification status
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Store Bad Records | Store failed file or records. |
-| Update Batch Status | Mark batch as failed. |
-| Send Notification | Notify stakeholder. |
-| Get Failure Details | Fetch failure reason and bad-records path. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Basic Validation Failed | Basic Validation Failed |
-| Bad Records Stored | Bad Records Stored |
-| Notification Sent | Notification Sent |
-
----
-
-## UC-008: Detect First Load
-
-### Description
-
-The system determines whether the current upload is the first successful load for the tenant and dataset.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Handle the first load without incorrectly flagging schema drift.
-
-### Trigger
-
-Basic validation passes and schema check begins.
-
-### Preconditions
-
-- Current file schema can be extracted.
-- Tenant and dataset are known.
-- System can check previous successful load history.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Extracts schema from current file header. |
-| 2 | System | Searches for previous successful load for same tenant and dataset. |
-| 3 | System | Determines no previous successful load exists. |
-| 4 | System | Marks current upload as First Load Detected. |
-| 5 | System | Continues to validation. |
-| 6 | System | If validation succeeds, current schema becomes the initial reference. |
-| 7 | System | Writes journal entry. |
-
-### Success Outcome
-
-File proceeds to validation.
-
-### Important Rule
-
-The first load shall not produce schema drift because there is no previous successful load for comparison.
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Get Previous Successful Load | Check if previous successful load exists. |
-| Extract Current Schema | Extract schema from CSV header. |
-| Write Journal Event | Record first load event. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Schema Check Started | Schema Check In Progress |
-| First Load Detected | First Load Detected |
-
----
-
-## UC-009: Perform Previous-Load Schema Drift Check
-
-### Description
-
-The system compares the current uploaded file schema with the schema from the previous successful load.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Detect schema drift before validation and processing continue.
-
-### Trigger
-
-Basic validation passes and previous successful load exists.
-
-### Preconditions
-
-- Current schema is extracted.
-- Previous successful load schema is available.
-- Tenant and dataset are known.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Extracts current schema from uploaded CSV header. |
-| 2 | System | Retrieves schema from most recent successful load. |
-| 3 | System | Compares current schema with previous schema. |
-| 4 | System | Identifies added columns, removed columns, renamed columns, or basic type changes if supported. |
-| 5 | System | Determines whether schema drift exists. |
-| 6 | System | Updates batch status. |
-| 7 | System | Writes schema check result in journal. |
-
-### Success Outcome
-
-No schema drift detected; file proceeds to validation.
-
-### Failure / Drift Outcome
-
-Schema drift detected; processing stops or pauses.
-
-### UI Data Produced
-
-| Field | Description |
-|---|---|
-| current_columns | Columns in current upload. |
-| previous_columns | Columns from previous successful load. |
-| added_columns | Columns added in current upload. |
-| removed_columns | Columns missing in current upload. |
-| changed_columns | Columns with basic type changes, if available. |
-| drift_detected | Yes or No. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Extract Schema | Extract schema from current uploaded file. |
-| Get Previous Successful Schema | Retrieve schema from latest successful load. |
-| Compare Schema | Compare current and previous schema. |
-| Get Schema Drift Details | Retrieve schema drift details for UI. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Schema Check Started | Schema Check In Progress |
-| Schema Check Passed | Schema Check In Progress |
-| Schema Drift Detected | Schema Drift Detected |
-
----
-
-## UC-010: Handle Schema Drift
-
-### Description
-
-The system handles schema drift detected during comparison with previous successful load.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Stop or pause processing, notify stakeholder or admin, and record drift details.
-
-### Trigger
-
-Schema drift is detected.
-
-### Preconditions
-
-- Current schema exists.
-- Previous successful schema exists.
-- Drift details are available.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Marks batch as Schema Drift Detected. |
-| 2 | System | Stops or pauses further processing. |
-| 3 | System | Records drift details in journal. |
-| 4 | System | Triggers schema drift notification. |
-| 5 | Notification Service | Sends notification to stakeholder or admin. |
-| 6 | System | Records notification status in journal. |
-| 7 | UI | Shows schema drift status and differences. |
-
-### UI Outcome
-
-Stakeholder or admin sees:
-
-- Batch ID
-- Dataset name
-- Schema drift status
-- Previous schema columns
-- Current schema columns
-- Added columns
-- Removed columns
-- Changed columns, if available
-- Notification status
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Get Schema Drift Details | Fetch drift comparison result. |
-| Update Batch Status | Mark as Schema Drift Detected. |
-| Send Notification | Notify stakeholder/admin. |
-| Get Batch Status | Show current status in UI. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Schema Drift Detected | Schema Drift Detected |
-| Processing Stopped Due To Schema Drift | Schema Drift Detected |
-| Notification Sent | Notification Sent |
-
----
-
-## UC-011: Perform Simple Validation
-
-### Description
-
-The system performs simple validation checks after basic validation and schema check pass.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Validate file content based on simple MVP checks.
-
-### Trigger
-
-Schema check passes or first load is detected.
-
-### Preconditions
-
-- Raw file exists.
-- Basic validation passed.
-- Schema drift is not detected.
-- Tenant and dataset are known.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Starts validation. |
-| 2 | System | Applies configured simple validation checks. |
-| 3 | System | Captures validation result. |
-| 4 | System | Identifies failed records, if any. |
-| 5 | System | Updates batch status. |
-| 6 | System | Writes validation result in journal. |
-
-### Example Validation Checks
-
-| Validation | Description |
-|---|---|
-| Mandatory field check | Required fields should not be blank. |
-| Null check | Selected fields should not be null. |
-| Format check | Field should match basic format, such as email or date. |
-| Value check | Numeric field should be within expected range. |
-| Duplicate check | Selected field should not be duplicated in file. |
-
-### Success Outcome
-
-File is marked as Processed Successfully.
-
-### Failure Outcome
-
-Failed records or failed file are stored in bad-records storage.
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Trigger Validation | Start validation for batch. |
-| Get Validation Result | Retrieve validation outcome. |
-| Store Bad Records | Store failed records if validation fails. |
-| Update Batch Status | Update file lifecycle status. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Validation Started | Validation In Progress |
-| Validation Passed | Processed Successfully |
-| Validation Failed | Validation Failed |
-
----
-
-## UC-012: Handle Validation Success
-
-### Description
-
-The system handles a file that passes validation.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Mark file as successfully processed and notify stakeholder.
-
-### Trigger
-
-Simple validation passes.
-
-### Preconditions
-
-- Validation has completed.
-- No schema drift exists.
-- No validation failure exists.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Stores processed file in tenant-specific processed storage. |
-| 2 | System | Updates batch status to Processed Successfully. |
-| 3 | System | Updates schema reference if this is the latest successful load. |
-| 4 | System | Writes success event in journal. |
-| 5 | System | Triggers success notification. |
-| 6 | Notification Service | Sends notification. |
-| 7 | UI | Shows processed status. |
-
-### UI Outcome
-
-Stakeholder sees:
-
-- Batch ID
-- Processed Successfully status
-- Processed timestamp
-- Processed file reference, if allowed
-- Notification status
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Store Processed File | Store successfully processed file. |
-| Update Successful Load Reference | Store latest successful schema reference. |
-| Update Batch Status | Mark as processed successfully. |
-| Send Notification | Notify stakeholder. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Processed File Stored | Processed Successfully |
-| Batch Processed Successfully | Processed Successfully |
-| Latest Successful Schema Reference Updated | Processed Successfully |
-| Notification Sent | Notification Sent |
-
----
-
-## UC-013: Handle Validation Failure and Store Bad Records
-
-### Description
-
-The system handles validation failure by storing bad records or failed file and notifying the stakeholder.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Preserve failed data, notify the user, and record failure details.
-
-### Trigger
-
-Validation fails.
-
-### Preconditions
-
-- Validation result is available.
-- Failed records or failure reason are available.
-- Tenant-specific bad-records storage exists.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Marks batch as Validation Failed. |
-| 2 | System | Identifies failed records or failed file. |
-| 3 | System | Stores failed records or failed file in bad-records storage. |
-| 4 | System | Creates bad-records reference path. |
-| 5 | System | Writes failure details in journal. |
-| 6 | System | Triggers notification. |
-| 7 | Notification Service | Sends validation failure notification. |
-| 8 | UI | Shows failure status and bad-records reference. |
-
-### UI Outcome
-
-Stakeholder sees:
-
-- Batch ID
-- Validation Failed status
-- Failure reason
-- Bad-records path or reference
-- Notification status
-
-### Storage Path Example
-
-```text
-/storage/{tenant_id}/bad-records/{dataset_name}/{batch_id}/failed_records.csv
-```
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Store Bad Records | Store failed records or failed file. |
-| Get Failure Details | Retrieve failure reason and bad-records path. |
-| Update Batch Status | Mark validation failure. |
-| Send Notification | Notify stakeholder. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Validation Failed | Validation Failed |
-| Bad Records Stored | Bad Records Stored |
-| Notification Sent | Notification Sent |
-
----
-
-## UC-014: Send Notification
-
-### Description
-
-The system sends notification to stakeholder or admin for important processing events.
-
-### Primary Actor
-
-Notification Service
-
-### Supporting Actors
-
-System, Stakeholder, Admin
-
-### Goal
-
-Inform user about file-processing outcome.
-
-### Trigger
-
-A notification-worthy event occurs.
-
-### Notification Events
-
-| Event | Recipient |
-|---|---|
-| File processed successfully | Stakeholder |
-| Basic validation failed | Stakeholder |
-| Schema drift detected | Stakeholder or Admin |
-| Validation failed | Stakeholder |
-| Bad records stored | Stakeholder |
-| Technical processing failure | Stakeholder or Admin |
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Identifies notification event. |
-| 2 | System | Prepares notification payload. |
-| 3 | System | Sends request to Notification Service. |
-| 4 | Notification Service | Sends notification. |
-| 5 | Notification Service | Returns success or failure status. |
-| 6 | System | Records notification status in journal. |
-
-### Notification Payload
-
-| Field | Description |
-|---|---|
-| batch_id | Batch ID of uploaded file. |
-| tenant_name | Tenant or stakeholder name. |
-| dataset_name | Dataset name. |
-| file_name | Uploaded file name. |
-| status | Processing status. |
-| failure_reason | Failure reason, if applicable. |
-| bad_records_reference | Bad-records path or reference, if applicable. |
-| schema_drift_summary | Schema drift summary, if applicable. |
-| event_timestamp | Notification event timestamp. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Send Notification | Send processing notification. |
-| Get Notification Status | Retrieve notification result. |
-| Update Journal | Record notification status. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Notification Requested | Current status remains unchanged |
-| Notification Sent | Notification Sent |
-| Notification Failed | Current status remains unchanged |
-
----
-
-## UC-015: View Upload Processing Status
-
-### Description
-
-Stakeholder views the current processing status of an uploaded file.
-
-### Primary Actor
-
-Stakeholder
-
-### Goal
-
-Allow stakeholder to track file-processing progress and outcome.
-
-### Trigger
-
-Stakeholder opens status page or clicks batch ID.
-
-### Preconditions
-
-- Batch ID exists.
-- Stakeholder has access to tenant or dataset.
-
-### Main User Interaction Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | Stakeholder | Opens upload history or status page. |
-| 2 | Stakeholder | Selects a batch ID. |
-| 3 | UI | Requests batch status. |
-| 4 | System | Returns current lifecycle status. |
-| 5 | UI | Displays status summary. |
-| 6 | Stakeholder | Opens details if required. |
-
-### UI Status Summary
-
-| Field | Description |
-|---|---|
-| batch_id | Batch identifier. |
-| dataset_name | Dataset name. |
-| file_name | Uploaded file name. |
-| uploaded_at | Upload timestamp. |
-| current_status | Current lifecycle status. |
-| last_updated_at | Latest status update timestamp. |
-| failure_reason | Failure reason, if applicable. |
-| bad_records_reference | Bad-records path, if applicable. |
-| schema_drift_detected | Yes or No. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Get Batch Status | Retrieve current processing status. |
-| Get Batch Summary | Retrieve file and processing summary. |
-
-### Journal Events
-
-Viewing status does not need to create processing journal events.
-
----
-
-## UC-016: View Failure and Bad-Records Details
-
-### Description
-
-Stakeholder views failure details and bad-records reference for a failed upload.
-
-### Primary Actor
-
-Stakeholder
-
-### Goal
-
-Allow stakeholder to understand why the file failed and where bad records are stored.
-
-### Trigger
-
-Stakeholder clicks a failed batch.
-
-### Preconditions
-
-- Batch exists.
-- Batch status is failed.
-- Failure details exist.
-- Stakeholder has access to tenant or dataset.
-
-### Main User Interaction Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | Stakeholder | Opens failed batch. |
-| 2 | UI | Fetches failure details. |
-| 3 | System | Returns failure reason and bad-records reference. |
-| 4 | UI | Displays failure summary. |
-| 5 | Stakeholder | Views bad-records reference. |
-
-### UI Data Needed
-
-| Field | Description |
-|---|---|
-| batch_id | Batch identifier. |
-| failure_stage | Stage where failure occurred. |
-| failure_reason | Failure reason. |
-| failed_record_count | Optional count of failed records. |
-| bad_records_path | Bad-records reference. |
-| notification_status | Notification status. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Get Failure Details | Retrieve failure reason and bad-records reference. |
-| Get Bad Records Reference | Retrieve location of failed file or records. |
-
-### Journal Events
-
-Viewing failure details does not need to create processing journal events.
-
----
-
-## UC-017: View Processing Journal for Batch
-
-### Description
-
-Stakeholder or admin views the full processing journal for a specific batch.
-
-### Primary Actor
-
-Stakeholder / Admin
-
-### Goal
-
-Provide end-to-end traceability for an uploaded file.
-
-### Trigger
-
-User opens journal view for a batch.
-
-### Preconditions
-
-- Batch ID exists.
-- Journal entries exist.
-- User has access to the tenant or admin role.
-
-### Main User Interaction Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | User | Opens batch details page. |
-| 2 | User | Clicks View Processing Journal. |
-| 3 | UI | Requests journal events for batch ID. |
-| 4 | System | Returns ordered journal events. |
-| 5 | UI | Displays event timeline. |
-
-### UI Journal Timeline
-
-| Field | Description |
-|---|---|
-| event_timestamp | Time of event. |
-| event_type | Type of event. |
-| previous_status | Previous status. |
-| current_status | Current status. |
-| event_details | Details of event. |
-| failure_reason | Failure reason, if applicable. |
-| bad_records_path | Bad-records path, if applicable. |
-| notification_status | Notification status, if applicable. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Get Batch Journal | Retrieve all journal events for a batch. |
-
-### Journal Events
-
-Viewing journal does not need to create processing journal events.
-
----
-
-## UC-018: Search Upload History
-
-### Description
-
-Admin searches upload history across tenants.
-
-### Primary Actor
-
-Admin
-
-### Goal
-
-Allow admin to monitor platform activity and investigate issues.
-
-### Trigger
-
-Admin opens admin dashboard.
-
-### Preconditions
-
-- Admin has platform access.
-- Upload history exists.
-
-### Main User Interaction Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | Admin | Opens Admin Dashboard. |
-| 2 | UI | Displays search filters. |
-| 3 | Admin | Filters by tenant, dataset, status, batch ID, file name, or date. |
-| 4 | UI | Requests filtered upload history. |
-| 5 | System | Returns matching batches. |
-| 6 | UI | Displays results table. |
-| 7 | Admin | Opens batch details if required. |
-
-### Search Filters
-
-| Filter | Description |
-|---|---|
-| tenant_id | Filter by tenant. |
-| dataset_name | Filter by dataset. |
-| batch_id | Filter by batch. |
-| file_name | Filter by file name. |
-| status | Filter by lifecycle status. |
-| date_range | Filter by upload or event date. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Search Upload Batches | Search uploads using filters. |
-| Get Batch Details | Retrieve details for selected batch. |
-
-### Journal Events
-
-Admin search does not need to create processing journal events.
-
----
-
-## UC-019: Review Schema Drift Events
-
-### Description
-
-Admin reviews schema drift events across tenants or for a selected tenant.
-
-### Primary Actor
-
-Admin
-
-### Goal
-
-Allow admin to identify and review files stopped due to schema drift.
-
-### Trigger
-
-Admin selects Schema Drift Events in admin dashboard.
-
-### Preconditions
-
-- Admin has access.
-- One or more schema drift events exist.
-
-### Main User Interaction Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | Admin | Opens Schema Drift Events page. |
-| 2 | UI | Displays list of drift events. |
-| 3 | Admin | Selects a schema drift event. |
-| 4 | UI | Fetches schema drift details. |
-| 5 | System | Returns previous schema, current schema, and differences. |
-| 6 | UI | Displays schema comparison. |
-
-### UI Data Needed
-
-| Field | Description |
-|---|---|
-| batch_id | Batch identifier. |
-| tenant_id | Tenant identifier. |
-| dataset_name | Dataset name. |
-| previous_schema | Previous successful schema. |
-| current_schema | Current uploaded schema. |
-| added_columns | Added columns. |
-| removed_columns | Removed columns. |
-| changed_columns | Changed columns, if available. |
-| event_timestamp | Drift detection timestamp. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Search Schema Drift Events | Retrieve drift events. |
-| Get Schema Drift Details | Retrieve detailed drift comparison. |
-
-### Journal Events
-
-Reviewing schema drift does not need to create processing journal events.
-
----
-
-## UC-020: Review Failed Uploads
-
-### Description
-
-Admin reviews failed uploads across tenants.
-
-### Primary Actor
-
-Admin
-
-### Goal
-
-Allow admin to monitor and investigate failed files.
-
-### Trigger
-
-Admin selects Failed Uploads in admin dashboard.
-
-### Preconditions
-
-- Admin has access.
-- Failed uploads exist.
-
-### Main User Interaction Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | Admin | Opens Failed Uploads page. |
-| 2 | UI | Displays failed upload list. |
-| 3 | Admin | Filters by tenant, dataset, failure reason, or date. |
-| 4 | Admin | Opens a failed batch. |
-| 5 | UI | Displays failure details and bad-records reference. |
-| 6 | Admin | Opens processing journal if needed. |
-
-### UI Data Needed
-
-| Field | Description |
-|---|---|
-| batch_id | Batch identifier. |
-| tenant_id | Tenant identifier. |
-| dataset_name | Dataset name. |
-| file_name | File name. |
-| failure_stage | Stage where failure occurred. |
-| failure_reason | Failure reason. |
-| bad_records_path | Bad-records path. |
-| failed_at | Failure timestamp. |
-| notification_status | Notification status. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Search Failed Uploads | Retrieve failed upload list. |
-| Get Failure Details | Retrieve failure details. |
-| Get Batch Journal | Retrieve journal timeline. |
-
-### Journal Events
-
-Reviewing failed uploads does not need to create processing journal events.
-
----
-
-## UC-021: Handle Duplicate Upload
-
-### Description
-
-The system optionally detects duplicate uploads using checksum or file metadata.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Avoid accidental duplicate processing if duplicate detection is enabled.
-
-### Trigger
-
-Stakeholder uploads a file.
-
-### Preconditions
-
-- Duplicate detection is enabled.
-- File checksum or comparable metadata is available.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Calculates file checksum. |
-| 2 | System | Searches previous uploads for same tenant and dataset. |
-| 3 | System | Finds matching checksum or file metadata. |
-| 4 | System | Applies configured duplicate behavior. |
-| 5 | System | Records duplicate check result in journal. |
-
-### Possible MVP Behaviors
-
-| Behavior | Description |
-|---|---|
-| Allow duplicate | System processes duplicate as a new batch. |
-| Warn only | System warns user but allows upload. |
-| Reject duplicate | System rejects duplicate upload. |
-
-### UI Data Needed
-
-| Field | Description |
-|---|---|
-| duplicate_detected | Yes or No. |
-| previous_batch_id | Existing matching batch, if found. |
-| duplicate_action | Allowed, warned, or rejected. |
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Check Duplicate Upload | Check if same file was uploaded earlier. |
-| Get Duplicate Details | Retrieve previous matching batch details. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Duplicate Check Performed | Current status remains unchanged |
-| Duplicate Upload Detected | Current status depends on configured behavior |
-
----
-
-## UC-022: Handle Technical Processing Failure
-
-### Description
-
-The system handles unexpected technical failures during processing.
-
-### Primary Actor
-
-System
-
-### Goal
-
-Ensure failures are recorded, users are notified, and processing remains traceable.
-
-### Trigger
-
-A technical error occurs during storage, validation, schema check, notification, or journal writing.
-
-### Preconditions
-
-- Batch ID exists.
-- Processing has started.
-
-### Main System Flow
-
-| Step | Actor | Interaction |
-|---|---|---|
-| 1 | System | Detects technical failure. |
-| 2 | System | Marks batch as Processing Failed. |
-| 3 | System | Captures failure reason and failure stage. |
-| 4 | System | Writes failure event in journal if journal is available. |
-| 5 | System | Sends notification to stakeholder or admin where possible. |
-| 6 | UI | Shows processing failed status. |
-
-### UI Outcome
-
-User sees:
-
-- Batch ID
-- Processing Failed status
-- Failure stage
-- Failure reason if available
-- Notification status
-
-### API Capability Needed Later
-
-| API | Purpose |
-|---|---|
-| Update Batch Status | Mark batch as Processing Failed. |
-| Write Journal Event | Record technical failure. |
-| Send Notification | Notify user or admin. |
-| Get Failure Details | Retrieve failure details. |
-
-### Journal Events
-
-| Event Type | Status |
-|---|---|
-| Technical Failure Detected | Processing Failed |
-| Notification Sent | Notification Sent |
-
----
-
-# 10. Screen-Level Interaction Summary
-
-## 10.1 Stakeholder Screens
-
-| Screen | Main Purpose | Primary Actions |
-|---|---|---|
-| Tenant Workspace | Select tenant and view datasets. | Select tenant, select dataset. |
-| Dataset Upload Page | Upload CSV file for selected dataset. | Choose file, upload file. |
-| Upload Confirmation Page | Confirm upload and show batch ID. | View batch status. |
-| Processing Status Page | Track lifecycle status of uploaded file. | Refresh status, open details. |
-| Upload History Page | View previous uploads. | Filter, search, open batch. |
-| Failure Details Page | View failure reason and bad-records reference. | View bad-records path, view journal. |
-| Schema Drift Details Page | View schema difference. | View previous schema, current schema, drift summary. |
-| Processing Journal Page | View event timeline for a batch. | Review lifecycle events. |
-
----
-
-## 10.2 Admin Screens
-
-| Screen | Main Purpose | Primary Actions |
-|---|---|---|
-| Admin Dashboard | Monitor uploads across tenants. | Search, filter, open batch. |
-| Upload History Admin View | Review all uploads. | Filter by tenant, dataset, status, date. |
-| Failed Uploads View | Review failed files. | Open failure details, view journal. |
-| Schema Drift Events View | Review schema drift cases. | View schema differences. |
-| Journal Search View | Search processing journal events. | Search by batch, tenant, dataset, status. |
-
----
-
-# 11. UI Components Needed Later
-
-| Component | Description |
-|---|---|
-| Tenant Selector | Allows user to select tenant workspace. |
-| Dataset Selector | Allows user to select dataset for upload. |
-| File Upload Component | Allows user to choose and upload CSV file. |
-| Upload Progress Indicator | Shows upload progress. |
-| Batch Summary Card | Shows batch ID, file name, dataset, and current status. |
-| Lifecycle Status Timeline | Shows processing steps and current status. |
-| Failure Summary Panel | Shows failure stage and reason. |
-| Bad Records Reference Panel | Shows location or reference to bad records. |
-| Schema Drift Comparison Table | Shows previous schema vs current schema. |
-| Journal Timeline | Shows ordered journal events. |
-| Search Filter Panel | Allows admin filtering by tenant, dataset, status, date. |
-| Notification Status Badge | Shows whether notification was sent or failed. |
-
----
-
-# 12. API Design Inputs From Use Cases
-
-The following API groups will likely be required later.
-
-## 12.1 Tenant and Dataset APIs
-
-| API Capability | Description |
-|---|---|
-| Get User Context | Get user identity, role, and tenant access. |
-| Get Tenants | Get tenants accessible to user. |
-| Get Tenant Details | Get selected tenant details. |
-| Get Datasets | Get datasets available under tenant. |
-| Get Dataset Details | Get dataset-specific upload details. |
-
----
-
-## 12.2 Upload APIs
-
-| API Capability | Description |
-|---|---|
-| Create Upload Batch | Create batch ID and metadata before file upload. |
-| Upload File | Upload file to tenant-specific raw storage. |
-| Get Upload Batch | Retrieve batch details. |
-| Get Upload Status | Retrieve current batch status. |
-| Search Uploads | Search upload history. |
-
----
-
-## 12.3 Validation APIs
-
-| API Capability | Description |
-|---|---|
-| Trigger Basic Validation | Start basic file validation. |
-| Get Basic Validation Result | Retrieve basic validation result. |
-| Trigger Simple Validation | Start simple validation. |
-| Get Validation Result | Retrieve validation result. |
-| Get Failure Details | Retrieve failure reason and stage. |
-
----
-
-## 12.4 Schema APIs
-
-| API Capability | Description |
-|---|---|
-| Extract Current Schema | Extract schema from uploaded file. |
-| Get Previous Successful Schema | Get schema from most recent successful load. |
-| Compare Schema | Compare current and previous schema. |
-| Get Schema Drift Details | Retrieve drift details for UI. |
-| Get Latest Successful Load Summary | Retrieve previous successful load summary. |
-
----
-
-## 12.5 Bad Records APIs
-
-| API Capability | Description |
-|---|---|
-| Store Bad Records | Store failed records or failed file. |
-| Get Bad Records Reference | Retrieve bad-records storage reference. |
-| Get Bad Records Summary | Retrieve failure summary and bad-records metadata. |
-
----
-
-## 12.6 Journal APIs
-
-| API Capability | Description |
-|---|---|
-| Write Journal Event | Write lifecycle event. |
-| Get Batch Journal | Retrieve journal events for batch. |
-| Search Journal Events | Search journal events by filter. |
-
----
-
-## 12.7 Notification APIs
-
-| API Capability | Description |
-|---|---|
-| Send Notification | Send notification for processing event. |
-| Get Notification Status | Retrieve notification success or failure. |
-| Record Notification Result | Store notification result in journal. |
-
----
-
-# 13. Status Model for UI and APIs
-
-| Status | Display Label | Terminal Status |
-|---|---|---|
-| Uploaded | Uploaded | No |
-| Raw File Stored | Raw File Stored | No |
-| Basic Validation In Progress | Basic Validation In Progress | No |
-| Basic Validation Failed | Basic Validation Failed | Yes |
-| Schema Check In Progress | Schema Check In Progress | No |
-| First Load Detected | First Load Detected | No |
-| Schema Drift Detected | Schema Drift Detected | Yes for MVP, unless later approval flow is added |
-| Validation In Progress | Validation In Progress | No |
-| Validation Failed | Validation Failed | Yes |
-| Bad Records Stored | Bad Records Stored | No or Yes depending on final failure flow |
-| Processed Successfully | Processed Successfully | Yes |
-| Notification Sent | Notification Sent | No |
-| Processing Failed | Processing Failed | Yes |
-
----
-
-# 14. Journal Event Model for UI and APIs
-
-| Event Type | Description |
-|---|---|
-| Batch Created | Batch ID created for uploaded file. |
-| Upload Accepted | File upload accepted. |
-| Raw File Stored | Raw file stored in tenant-specific storage. |
-| Basic Validation Started | Basic validation started. |
-| Basic Validation Passed | Basic validation completed successfully. |
-| Basic Validation Failed | Basic validation failed. |
-| Schema Check Started | Schema comparison started. |
-| First Load Detected | No previous successful load exists. |
-| Previous Successful Schema Retrieved | Previous schema retrieved for comparison. |
-| Schema Check Passed | No schema drift detected. |
-| Schema Drift Detected | Schema drift detected. |
-| Validation Started | Simple validation started. |
-| Validation Passed | File passed validation. |
-| Validation Failed | File failed validation. |
-| Bad Records Stored | Failed file or records stored. |
-| Processed File Stored | Processed file stored. |
-| Batch Processed Successfully | File processing completed successfully. |
-| Notification Requested | Notification request created. |
-| Notification Sent | Notification sent successfully. |
-| Notification Failed | Notification failed. |
-| Technical Failure Detected | Technical failure occurred during processing. |
-
----
-
-# 15. User Interaction Acceptance Criteria
-
-## 15.1 Stakeholder Upload Journey
-
-| Acceptance Criteria ID | Acceptance Criteria |
-|---|---|
-| AC-UI-001 | Stakeholder can select a tenant workspace. |
-| AC-UI-002 | Stakeholder can select a dataset. |
-| AC-UI-003 | Stakeholder can upload a CSV file. |
-| AC-UI-004 | Stakeholder can see the generated batch ID after upload. |
-| AC-UI-005 | Stakeholder can view the current processing status of the uploaded file. |
-| AC-UI-006 | Stakeholder can view success status when file is processed successfully. |
-| AC-UI-007 | Stakeholder can view failure reason when processing fails. |
-| AC-UI-008 | Stakeholder can view bad-records reference when bad records are stored. |
-| AC-UI-009 | Stakeholder can view schema drift details when schema drift is detected. |
-| AC-UI-010 | Stakeholder can view processing journal timeline for a batch. |
-
----
-
-## 15.2 Admin Journey
-
-| Acceptance Criteria ID | Acceptance Criteria |
-|---|---|
-| AC-ADMIN-001 | Admin can view upload history across tenants. |
-| AC-ADMIN-002 | Admin can search uploads by tenant, dataset, batch ID, status, file name, and date. |
-| AC-ADMIN-003 | Admin can view failed uploads. |
-| AC-ADMIN-004 | Admin can view schema drift events. |
-| AC-ADMIN-005 | Admin can view bad-records references. |
-| AC-ADMIN-006 | Admin can view processing journal entries for a selected batch. |
-| AC-ADMIN-007 | Admin can view notification status. |
-
----
-
-# 16. Suggested UI Navigation Structure
-
-```text
-Home
-  └── Tenant Workspace
-        ├── Dataset List
-        │     └── Upload CSV
-        │           └── Upload Confirmation
-        │                 └── Processing Status
-        │                       ├── Failure Details
-        │                       ├── Schema Drift Details
-        │                       └── Processing Journal
-        │
-        └── Upload History
-              └── Batch Details
-                    ├── Failure Details
-                    ├── Schema Drift Details
-                    └── Processing Journal
-
-Admin
-  ├── Upload History
-  ├── Failed Uploads
-  ├── Schema Drift Events
-  ├── Journal Search
-  └── Batch Details
-        ├── Failure Details
-        ├── Schema Drift Details
-        └── Processing Journal
-```
-
----
-
-# 17. Final Interaction Design Summary
-
-The MVP user interaction design should focus on a simple and traceable file onboarding experience.
-
-The stakeholder journey should be:
-
-```text
-Select tenant
-  → Select dataset
-  → Upload CSV
-  → Receive batch ID
-  → Track processing status
-  → View success, failure, schema drift, or bad-records details
-  → View processing journal if needed
-```
-
-The admin journey should be:
-
-```text
-Open admin dashboard
-  → Search uploads
-  → Review failed files
-  → Review schema drift events
-  → Open batch details
-  → View processing journal
-  → Investigate bad-records reference or notification status
-```
-
-The system journey should be:
-
-```text
-Create batch
-  → Store raw file
-  → Validate basic file structure
-  → Check schema drift against previous successful load
-  → Perform simple validation
-  → Store processed file or bad records
-  → Send notification
-  → Write all major events to processing journal
-```
-
-The most important design principle for UI and API development is that every user-visible status should be backed by a processing journal event.
-
-The processing journal should become the central source of truth for traceability in the MVP.
+<html>
+<body>
+<!--StartFragment--><html><head></head><body><h1>Agentic Hindi SLM Training Platform Design</h1><h2>1. Objective</h2><p>Build a local-first agentic platform to train a small Hindi language model from scratch on a laptop and deploy the final quantized model on Raspberry Pi 8GB.</p><p>The platform will use OpenAI mini models as planner and orchestration agents. These agents will not train the SLM directly. They will inspect, reason, plan, validate, generate configuration, generate reports, and call local Python tools that perform the actual data processing, training, evaluation, and publishing.</p><h2>2. Key Goals</h2><ol><li><p>Inspect laptop/system configuration automatically.</p></li><li><p>Inspect and understand the Hindi tokenizer.</p></li><li><p>Decide the best SLM architecture based on system capability.</p></li><li><p>Generate a complete SLM block diagram.</p></li><li><p>Estimate SLM size in GB with complete parameter and memory breakdown.</p></li><li><p>Save model, training, data, and export configuration in YAML.</p></li><li><p>Download maximum 20GB Hindi corpus from Hugging Face.</p></li><li><p>Split data into train, validation, and test datasets.</p></li><li><p>Train the SLM based on generated configuration.</p></li><li><p>Show live training performance graph during training.</p></li><li><p>Test the Hindi SLM using generated Hindi prompts.</p></li><li><p>Verify generated responses using automated quality checks.</p></li><li><p>Push the model to Hugging Face.</p></li><li><p>Export edge-compatible artifacts for Raspberry Pi 8GB.</p></li></ol><h2>3. High-Level Architecture</h2><pre><code class="language-text">+----------------------------------------------------------------------------------+
+|                         Agentic Hindi SLM Training Platform                       |
++----------------------------------------------------------------------------------+
+
+        +---------------------------+
+        | User / Developer          |
+        | - Starts planner          |
+        | - Reviews reports         |
+        | - Approves training       |
+        +-------------+-------------+
+                      |
+                      v
+        +---------------------------+
+        | OpenAI Mini Agent Layer    |
+        | - Planner agents          |
+        | - Validation agents       |
+        | - Report agents           |
+        | - YAML generation agents  |
+        +-------------+-------------+
+                      |
+                      v
++----------------------------------------------------------------------------------+
+|                                Local Tool Layer                                   |
+|----------------------------------------------------------------------------------|
+| System tools      | Tokenizer tools | Data tools | Training tools | Export tools  |
+| psutil/torch      | tokenizers      | datasets   | PyTorch        | HF Hub/GGUF   |
+| platform          | sentencepiece   | parquet    | transformers   | llama.cpp     |
++----------------------------------------------------------------------------------+
+                      |
+                      v
++----------------------------------------------------------------------------------+
+|                                  Artifacts                                        |
+|----------------------------------------------------------------------------------|
+| system_profile.yaml                                                              |
+| tokenizer_profile.yaml                                                           |
+| model_recommendation.yaml                                                        |
+| training_config.yaml                                                             |
+| data_plan.yaml                                                                   |
+| model_planning_report.md                                                         |
+| training_report.md                                                               |
+| evaluation_report.md                                                             |
+| model.safetensors                                                                |
+| tokenizer.json                                                                   |
+| hindi-slm-small-v001-q4_k_m.gguf                                                  |
++----------------------------------------------------------------------------------+
+</code></pre><h2>4. Important Design Principle</h2><p>OpenAI mini models should be used as reasoning and planning agents, not as the training engine.</p><p>The actual SLM training should happen locally using Python, PyTorch, Hugging Face Transformers, Hugging Face Datasets, and the trained Hindi tokenizer.</p><pre><code class="language-text">OpenAI mini model role:
+- Inspect tool outputs
+- Reason over hardware limits
+- Recommend model shape
+- Generate configuration
+- Generate reports
+- Generate test prompts
+- Review evaluation output
+
+Local Python role:
+- Read system configuration
+- Download dataset
+- Tokenize data
+- Train model
+- Save checkpoints
+- Run evaluation
+- Convert/export model
+</code></pre><h2>5. OpenAI Mini Model Suitability</h2><p>OpenAI mini models are enough for the agent layer because the agents are not doing heavy numerical training.</p><p>They are doing:</p><pre><code class="language-text">- Structured planning
+- Configuration generation
+- YAML generation
+- Report generation
+- Prompt generation
+- Decision support
+- Quality review
+- Validation
+</code></pre><p>Recommended model usage:</p><pre><code class="language-yaml">openai_agent_models:
+  default_agent_model: "gpt-5.4-mini"
+  low_cost_agent_model: "gpt-5.4-nano"
+  reasoning_heavy_fallback: "gpt-5.5"
+</code></pre><p>Use mini model for:</p><pre><code class="language-text">- System configuration interpretation
+- Tokenizer analysis
+- SLM architecture recommendation
+- Data planning
+- Training configuration generation
+- Evaluation prompt generation
+- Report writing
+- YAML validation
+</code></pre><p>Use stronger fallback model only if:</p><pre><code class="language-text">- The planner gives inconsistent architecture
+- YAML validation fails repeatedly
+- Model size estimation has conflicting outputs
+- The system needs deep troubleshooting
+</code></pre><p>Recommended environment setting:</p><pre><code class="language-bash">export OPENAI_AGENT_MODEL="gpt-5.4-mini"
+export OPENAI_FALLBACK_MODEL="gpt-5.5"
+</code></pre><h2>6. Agent List</h2><h2>6.1 System Configuration Agent</h2><p>Purpose:</p><pre><code class="language-text">Detect the laptop/system capability.
+</code></pre><p>Responsibilities:</p><pre><code class="language-text">- Detect OS
+- Detect CPU model
+- Detect physical CPU cores
+- Detect logical CPU cores
+- Detect RAM
+- Detect available RAM
+- Detect disk space
+- Detect GPU availability
+- Detect GPU VRAM
+- Detect CUDA availability
+- Detect PyTorch version
+- Detect Python version
+- Estimate local training capability
+</code></pre><p>Output files:</p><pre><code class="language-text">slm_training/configs/system_profile.yaml
+slm_training/reports/system_report.md
+</code></pre><h2>6.2 Tokenizer Analysis Agent</h2><p>Purpose:</p><pre><code class="language-text">Understand the Hindi tokenizer and ensure it is compatible with SLM training.
+</code></pre><p>Responsibilities:</p><pre><code class="language-text">- Read tokenizer.json
+- Read tokenizer_config.json
+- Detect tokenizer type
+- Detect vocabulary size
+- Detect special tokens
+- Detect Hindi/Devanagari compatibility
+- Confirm tokenizer is frozen for model training
+- Estimate embedding parameter count
+</code></pre><p>Output files:</p><pre><code class="language-text">slm_training/configs/tokenizer_profile.yaml
+slm_training/reports/tokenizer_report.md
+</code></pre><h2>6.3 SLM Planner Agent</h2><p>Purpose:</p><pre><code class="language-text">Decide the SLM architecture based on laptop/system capability, tokenizer profile, and Raspberry Pi deployment target.
+</code></pre><p>Responsibilities:</p><pre><code class="language-text">- Read system_profile.yaml
+- Read tokenizer_profile.yaml
+- Choose model tier
+- Choose model hidden size
+- Choose number of layers
+- Choose number of attention heads
+- Choose number of key/value heads
+- Choose context length
+- Estimate parameter count
+- Estimate model size in GB
+- Estimate training memory requirement
+- Estimate inference memory requirement
+- Generate SLM block diagram
+- Save model recommendation YAML
+- Save architecture report
+</code></pre><p>Output files:</p><pre><code class="language-text">slm_training/configs/model_recommendation.yaml
+slm_training/reports/model_planning_report.md
+slm_training/reports/slm_block_diagram.md
+</code></pre><h2>6.4 Data Management Agent</h2><p>Purpose:</p><pre><code class="language-text">Plan and prepare Hindi training data with a hard 20GB download cap.
+</code></pre><p>Responsibilities:</p><pre><code class="language-text">- Read dataset source from repo configuration
+- Connect to Hugging Face dataset
+- Download maximum 20GB only
+- Use streaming or shard-aware download
+- Validate Hindi text field
+- Remove empty records
+- Remove very short records
+- Remove extremely long invalid records
+- Split into train, validation, and test
+- Save data manifest
+</code></pre><p>Output files:</p><pre><code class="language-text">slm_training/configs/data_plan.yaml
+slm_training/data/processed/data_manifest.json
+slm_training/data/processed/train.parquet
+slm_training/data/processed/validation.parquet
+slm_training/data/processed/test.parquet
+</code></pre><h2>6.5 Training Agent</h2><p>Purpose:</p><pre><code class="language-text">Train the Hindi SLM based on planner-generated configuration.
+</code></pre><p>Responsibilities:</p><pre><code class="language-text">- Read model_recommendation.yaml
+- Read training_config.yaml
+- Build model
+- Load tokenizer
+- Load tokenized dataset
+- Start training
+- Save checkpoints
+- Log training metrics
+- Generate live graph data
+- Save training report
+</code></pre><p>Output files:</p><pre><code class="language-text">slm_training/artifacts/checkpoints/
+slm_training/logs/metrics.jsonl
+slm_training/logs/tensorboard/
+slm_training/reports/training_report.md
+</code></pre><h2>6.6 Evaluation Agent</h2><p>Purpose:</p><pre><code class="language-text">Test the trained Hindi SLM.
+</code></pre><p>Responsibilities:</p><pre><code class="language-text">- Generate Hindi test prompts
+- Run model inference
+- Check Hindi script quality
+- Check repetition
+- Check output length
+- Check tokenizer decode quality
+- Calculate test loss
+- Calculate perplexity
+- Produce evaluation summary
+</code></pre><p>Output files:</p><pre><code class="language-text">slm_training/reports/evaluation_report.md
+slm_training/reports/evaluation_results.json
+</code></pre><h2>6.7 Publishing Agent</h2><p>Purpose:</p><pre><code class="language-text">Push the final model to Hugging Face and create Raspberry Pi compatible artifacts.
+</code></pre><p>Responsibilities:</p><pre><code class="language-text">- Save Hugging Face compatible model
+- Save tokenizer with model
+- Save model card
+- Save training configuration
+- Save evaluation results
+- Push to Hugging Face Hub
+- Convert to GGUF
+- Quantize to Q4_K_M and Q5_K_M
+- Generate edge deployment report
+</code></pre><p>Output files:</p><pre><code class="language-text">slm_training/artifacts/huggingface_model/
+slm_training/artifacts/gguf/hindi-slm-small-v001-q4_k_m.gguf
+slm_training/artifacts/gguf/hindi-slm-small-v001-q5_k_m.gguf
+slm_training/reports/edge_deployment_report.md
+</code></pre><h2>7. Repository Structure</h2><pre><code class="language-text">SLM-HindiLanguage/
+├── data_ingestion/
+├── tokenizer_training/
+├── slm_training/
+│   ├── agents/
+│   │   ├── system_config_agent.py
+│   │   ├── tokenizer_analysis_agent.py
+│   │   ├── slm_planner_agent.py
+│   │   ├── data_management_agent.py
+│   │   ├── training_agent.py
+│   │   ├── evaluation_agent.py
+│   │   └── publishing_agent.py
+│   │
+│   ├── configs/
+│   │   ├── openai_agent_config.yaml
+│   │   ├── system_profile.yaml
+│   │   ├── tokenizer_profile.yaml
+│   │   ├── model_recommendation.yaml
+│   │   ├── training_config.yaml
+│   │   ├── data_plan.yaml
+│   │   └── export_config.yaml
+│   │
+│   ├── src/
+│   │   ├── common/
+│   │   │   ├── yaml_utils.py
+│   │   │   ├── json_utils.py
+│   │   │   ├── logging_utils.py
+│   │   │   └── report_writer.py
+│   │   │
+│   │   ├── system/
+│   │   │   ├── system_profiler.py
+│   │   │   └── gpu_profiler.py
+│   │   │
+│   │   ├── tokenizer/
+│   │   │   ├── tokenizer_loader.py
+│   │   │   ├── tokenizer_inspector.py
+│   │   │   └── tokenizer_report.py
+│   │   │
+│   │   ├── model/
+│   │   │   ├── model_config_builder.py
+│   │   │   ├── parameter_estimator.py
+│   │   │   ├── memory_estimator.py
+│   │   │   ├── hindi_slm_model.py
+│   │   │   └── block_diagram_generator.py
+│   │   │
+│   │   ├── data/
+│   │   │   ├── hf_dataset_downloader.py
+│   │   │   ├── dataset_limiter.py
+│   │   │   ├── dataset_cleaner.py
+│   │   │   ├── split_builder.py
+│   │   │   ├── data_manifest_builder.py
+│   │   │   └── tokenized_dataset_builder.py
+│   │   │
+│   │   ├── training/
+│   │   │   ├── train.py
+│   │   │   ├── callbacks.py
+│   │   │   ├── metrics_logger.py
+│   │   │   ├── tensorboard_logger.py
+│   │   │   └── live_dashboard.py
+│   │   │
+│   │   ├── evaluation/
+│   │   │   ├── test_prompt_generator.py
+│   │   │   ├── inference_runner.py
+│   │   │   ├── evaluator.py
+│   │   │   ├── hindi_quality_checks.py
+│   │   │   └── perplexity_calculator.py
+│   │   │
+│   │   └── export/
+│   │       ├── save_hf_model.py
+│   │       ├── push_to_hf.py
+│   │       ├── convert_to_gguf.py
+│   │       └── quantize_for_edge.py
+│   │
+│   ├── data/
+│   │   ├── raw/
+│   │   ├── processed/
+│   │   └── tokenized/
+│   │
+│   ├── artifacts/
+│   │   ├── checkpoints/
+│   │   ├── huggingface_model/
+│   │   └── gguf/
+│   │
+│   ├── logs/
+│   │   ├── metrics.jsonl
+│   │   └── tensorboard/
+│   │
+│   ├── reports/
+│   │   ├── system_report.md
+│   │   ├── tokenizer_report.md
+│   │   ├── model_planning_report.md
+│   │   ├── slm_block_diagram.md
+│   │   ├── training_report.md
+│   │   ├── evaluation_report.md
+│   │   └── edge_deployment_report.md
+│   │
+│   ├── run_planner.py
+│   ├── run_data_management.py
+│   ├── run_training.py
+│   ├── run_dashboard.py
+│   ├── run_evaluation.py
+│   └── run_publish.py
+│
+├── CORPUS_HANDOFF.md
+├── TOKENIZER_HANDOFF.md
+└── SLM_AGENTIC_DESIGN.md
+</code></pre><h2>8. OpenAI Mini Agent Configuration</h2><p>Create this file:</p><pre><code class="language-text">slm_training/configs/openai_agent_config.yaml
+</code></pre><pre><code class="language-yaml">openai:
+  default_model: "gpt-5.4-mini"
+  low_cost_model: "gpt-5.4-nano"
+  fallback_model: "gpt-5.5"
+
+  usage_policy:
+    use_default_model_for:
+      - "system report interpretation"
+      - "tokenizer interpretation"
+      - "model planning"
+      - "data planning"
+      - "training configuration generation"
+      - "evaluation prompt generation"
+      - "report generation"
+
+    use_low_cost_model_for:
+      - "YAML formatting"
+      - "simple validation"
+      - "test prompt variation generation"
+
+    use_fallback_model_for:
+      - "architecture conflict resolution"
+      - "failed YAML repair"
+      - "complex troubleshooting"
+
+  guardrails:
+    require_json_schema_output: true
+    require_yaml_validation: true
+    require_human_approval_before_training: true
+    require_human_approval_before_hf_push: true
+    do_not_upload_local_sensitive_files: true
+</code></pre><h2>9. SLM Block Diagram</h2><p>The SLM Planner Agent should generate this block diagram automatically and save it as:</p><pre><code class="language-text">slm_training/reports/slm_block_diagram.md
+</code></pre><h2>9.1 Logical SLM Block Diagram</h2><pre><code class="language-text">Input Hindi Text
+      |
+      v
++-------------------------+
+| Hindi Tokenizer         |
+| - Unigram tokenizer     |
+| - Vocab size: 32,000    |
+| - Output: token IDs     |
++------------+------------+
+             |
+             v
++-------------------------+
+| Token Embedding Layer   |
+| Shape: vocab_size x d   |
+| Example: 32,000 x 512   |
++------------+------------+
+             |
+             v
++-------------------------+
+| Positional Encoding     |
+| RoPE                    |
+| Context length: 512     |
++------------+------------+
+             |
+             v
++--------------------------------------------------+
+| Transformer Block 1                              |
+| - RMSNorm                                        |
+| - Causal Self-Attention                          |
+| - Grouped Query Attention                        |
+| - Residual Connection                            |
+| - RMSNorm                                        |
+| - SwiGLU Feed Forward Network                    |
+| - Residual Connection                            |
++----------------------+---------------------------+
+                       |
+                       v
++--------------------------------------------------+
+| Transformer Block 2                              |
+| Same structure as Block 1                        |
++----------------------+---------------------------+
+                       |
+                       v
+                 ... repeated ...
+                       |
+                       v
++--------------------------------------------------+
+| Transformer Block 8                              |
+| Same structure as Block 1                        |
++----------------------+---------------------------+
+                       |
+                       v
++-------------------------+
+| Final RMSNorm           |
++------------+------------+
+             |
+             v
++-------------------------+
+| LM Head                 |
+| Projects hidden state   |
+| back to vocab logits    |
+| Uses tied embeddings    |
++------------+------------+
+             |
+             v
++-------------------------+
+| Next Token Prediction   |
+| Softmax over 32k tokens |
++-------------------------+
+</code></pre><h2>9.2 Single Transformer Block Diagram</h2><pre><code class="language-text">Input Hidden State
+        |
+        v
++--------------------+
+| RMSNorm            |
++---------+----------+
+          |
+          v
++--------------------+
+| Causal Attention   |
+| Q, K, V projection |
+| RoPE on Q and K    |
+| Mask future tokens |
++---------+----------+
+          |
+          v
++--------------------+
+| Output Projection  |
++---------+----------+
+          |
+          v
++--------------------+
+| Residual Add       |
++---------+----------+
+          |
+          v
++--------------------+
+| RMSNorm            |
++---------+----------+
+          |
+          v
++--------------------+
+| SwiGLU FFN         |
+| Gate projection    |
+| Up projection      |
+| Down projection    |
++---------+----------+
+          |
+          v
++--------------------+
+| Residual Add       |
++---------+----------+
+          |
+          v
+Output Hidden State
+</code></pre><h2>10. Recommended SLM Architecture</h2><h2>10.1 Recommended First Model</h2><pre><code class="language-yaml">model:
+  name: "hindi-slm-small-v001"
+  architecture: "decoder_only_transformer"
+  transformer_style: "llama_style"
+
+  tokenizer:
+    type: "unigram"
+    vocab_size: 32000
+    language: "Hindi"
+    script: "Devanagari"
+
+  dimensions:
+    hidden_size: 512
+    intermediate_size: 1376
+    num_hidden_layers: 8
+    num_attention_heads: 8
+    num_key_value_heads: 4
+    head_dim: 64
+    max_position_embeddings: 512
+
+  components:
+    positional_encoding: "rope"
+    normalization: "rmsnorm"
+    activation: "swiglu"
+    attention_type: "causal_self_attention"
+    kv_attention_type: "grouped_query_attention"
+    tie_word_embeddings: true
+
+  estimated_parameters: 39592448
+</code></pre><h2>10.2 Why This Architecture Is Suitable</h2><pre><code class="language-text">1. It is small enough to train on a laptop.
+2. It is large enough to learn basic Hindi language patterns.
+3. It uses 32k tokenizer vocabulary, which is suitable for Hindi.
+4. It uses tied embeddings to reduce model size.
+5. It uses GQA-style key/value heads to reduce inference memory.
+6. It uses 512 context length to keep training practical.
+7. It can be quantized for Raspberry Pi 8GB deployment.
+8. It can be exported to Hugging Face and GGUF.
+</code></pre><h2>11. SLM Parameter Breakdown</h2><h2>11.1 Architecture Values</h2><pre><code class="language-yaml">vocab_size: 32000
+hidden_size: 512
+intermediate_size: 1376
+num_hidden_layers: 8
+num_attention_heads: 8
+num_key_value_heads: 4
+head_dim: 64
+max_position_embeddings: 512
+tie_word_embeddings: true
+</code></pre><h2>11.2 Parameter Calculation</h2><h2>11.2.1 Token Embedding</h2><p>Formula:</p><pre><code class="language-text">vocab_size x hidden_size
+</code></pre><p>Calculation:</p><pre><code class="language-text">32,000 x 512 = 16,384,000 parameters
+</code></pre><h2>11.2.2 Attention Parameters Per Layer</h2><p>The model uses grouped-query attention.</p><pre><code class="language-text">Q projection = hidden_size x hidden_size
+K projection = hidden_size x num_key_value_heads x head_dim
+V projection = hidden_size x num_key_value_heads x head_dim
+O projection = hidden_size x hidden_size
+</code></pre><p>Calculation:</p><pre><code class="language-text">Q projection = 512 x 512 = 262,144
+K projection = 512 x 4 x 64 = 131,072
+V projection = 512 x 4 x 64 = 131,072
+O projection = 512 x 512 = 262,144
+</code></pre><p>Total attention parameters per layer:</p><pre><code class="language-text">262,144 + 131,072 + 131,072 + 262,144 = 786,432
+</code></pre><h2>11.2.3 Feed Forward Parameters Per Layer</h2><p>SwiGLU uses three projection matrices:</p><pre><code class="language-text">Gate projection = hidden_size x intermediate_size
+Up projection = hidden_size x intermediate_size
+Down projection = intermediate_size x hidden_size
+</code></pre><p>Calculation:</p><pre><code class="language-text">Gate projection = 512 x 1376 = 704,512
+Up projection   = 512 x 1376 = 704,512
+Down projection = 1376 x 512 = 704,512
+</code></pre><p>Total FFN parameters per layer:</p><pre><code class="language-text">704,512 + 704,512 + 704,512 = 2,113,536
+</code></pre><h2>11.2.4 Normalization Parameters Per Layer</h2><p>Each Transformer block has two RMSNorm layers.</p><pre><code class="language-text">RMSNorm 1 = 512
+RMSNorm 2 = 512
+</code></pre><p>Total norm parameters per layer:</p><pre><code class="language-text">512 + 512 = 1,024
+</code></pre><h2>11.2.5 Total Parameters Per Transformer Layer</h2><pre><code class="language-text">Attention parameters = 786,432
+FFN parameters       = 2,113,536
+Norm parameters      = 1,024
+</code></pre><p>Total per layer:</p><pre><code class="language-text">786,432 + 2,113,536 + 1,024 = 2,900,992
+</code></pre><h2>11.2.6 Total Transformer Block Parameters</h2><pre><code class="language-text">2,900,992 x 8 = 23,207,936
+</code></pre><h2>11.2.7 Final RMSNorm</h2><pre><code class="language-text">512 parameters
+</code></pre><h2>11.2.8 LM Head</h2><p>Because the model uses tied embeddings:</p><pre><code class="language-text">LM head parameters = 0 additional parameters
+</code></pre><p>If embeddings were not tied:</p><pre><code class="language-text">LM head = 32,000 x 512 = 16,384,000 additional parameters
+</code></pre><h2>11.3 Total Model Parameters</h2><pre><code class="language-text">Token embedding              = 16,384,000
+Transformer blocks           = 23,207,936
+Final RMSNorm                = 512
+Additional LM head           = 0
+------------------------------------------------
+Total trainable parameters   = 39,592,448
+</code></pre><p>Important note:</p><pre><code class="language-text">The earlier broad estimate of 55M-70M assumes larger FFN size, untied LM head, or slightly deeper model.
+With the current efficient 8-layer, 512-hidden, tied-embedding design, the model is approximately 39.6M parameters.
+</code></pre><h2>12. Model Size in GB</h2><h2>12.1 Weight Size by Precision</h2><p>Formula:</p><pre><code class="language-text">model_size_bytes = number_of_parameters x bytes_per_parameter
+model_size_gb = model_size_bytes / 1024^3
+</code></pre><p>Parameters:</p><pre><code class="language-text">39,592,448
+</code></pre>
+Precision | Bytes per Parameter | Approx Size
+-- | -- | --
+FP32 | 4 bytes | 0.147 GB
+FP16 / BF16 | 2 bytes | 0.074 GB
+INT8 | 1 byte | 0.037 GB
+INT4 | 0.5 byte | 0.018 GB
+
+<p>Recommendation:</p><pre><code class="language-text">Do not start with this model.
+Use it as v002 only after v001 pipeline is stable.
+</code></pre><h2>16. Model Recommendation YAML</h2><p>Create this file:</p><pre><code class="language-text">slm_training/configs/model_recommendation.yaml
+</code></pre><pre><code class="language-yaml">recommendation:
+  selected_model: "hindi-slm-small-v001"
+  selected_tier: "small"
+  target_training_device: "laptop"
+  target_inference_device: "raspberry_pi_8gb"
+
+  decision_summary:
+    - "The model must be trainable on a laptop."
+    - "The model must be deployable on Raspberry Pi 8GB."
+    - "The tokenizer vocabulary size is 32000."
+    - "The first model should prioritize successful end-to-end training."
+    - "The model should be exportable to Hugging Face and GGUF."
+
+  rejected_options:
+    - model: "hindi-slm-micro-v001"
+      reason: "Too small to learn useful Hindi generation patterns."
+    - model: "hindi-slm-300m-v001"
+      reason: "Too expensive for laptop training from scratch."
+    - model: "hindi-slm-1b-v001"
+      reason: "Not suitable for laptop training or Raspberry Pi 8GB deployment."
+
+model:
+  name: "hindi-slm-small-v001"
+  architecture: "decoder_only_transformer"
+  transformer_style: "llama_style"
+  vocab_size: 32000
+  hidden_size: 512
+  intermediate_size: 1376
+  num_hidden_layers: 8
+  num_attention_heads: 8
+  num_key_value_heads: 4
+  head_dim: 64
+  max_position_embeddings: 512
+  rope_theta: 10000
+  rms_norm_eps: 0.000001
+  activation_function: "swiglu"
+  normalization: "rmsnorm"
+  attention_type: "causal_self_attention"
+  tie_word_embeddings: true
+  use_cache: true
+  initializer_range: 0.02
+
+parameter_estimate:
+  token_embedding_parameters: 16384000
+  attention_parameters_per_layer: 786432
+  ffn_parameters_per_layer: 2113536
+  norm_parameters_per_layer: 1024
+  total_parameters_per_layer: 2900992
+  total_transformer_block_parameters: 23207936
+  final_norm_parameters: 512
+  lm_head_additional_parameters: 0
+  total_trainable_parameters: 39592448
+
+model_size_estimate:
+  fp32_gb: 0.147
+  fp16_gb: 0.074
+  bf16_gb: 0.074
+  int8_gb: 0.037
+  int4_gb: 0.018
+  expected_gguf_q4_k_m_gb: 0.025
+  expected_gguf_q5_k_m_gb: 0.035
+
+training_memory_estimate:
+  parameter_training_memory_fp32_adamw_gb: 0.59
+  activation_memory_gb_range: "0.5-2.0"
+  framework_overhead_gb_range: "1.0-2.0"
+  expected_total_training_memory_gb_range: "2.5-6.5"
+  minimum_laptop_ram_gb: 16
+  preferred_laptop_ram_gb: 32
+  preferred_gpu_vram_gb: 8
+
+edge_inference_estimate:
+  target_device: "raspberry_pi_8gb"
+  recommended_quantization: "q4_k_m"
+  context_length: 512
+  kv_cache_gb: 0.004
+  practical_runtime_memory_gb_range: "1.5-3.0"
+  expected_result: "safe_for_raspberry_pi_8gb"
+</code></pre><h2>17. Data Management Design</h2><h2>17.1 Data Source</h2><pre><code class="language-yaml">data_source:
+  provider: "huggingface"
+  dataset_name: "ai4bharat/sangraha"
+  subset: "verified/hin"
+  split: "train"
+  language: "Hindi"
+</code></pre><h2>17.2 Download Policy</h2><pre><code class="language-yaml">download_policy:
+  max_download_size_gb: 20
+  streaming: true
+  stop_when_limit_reached: true
+  save_download_manifest: true
+  allow_resume: true
+</code></pre><p>Important rule:</p><pre><code class="language-text">The data management agent must never download more than 20GB.
+</code></pre><h2>17.3 Split Policy</h2><p>Recommended split:</p><pre><code class="language-yaml">split_policy:
+  train: 0.97
+  validation: 0.02
+  test: 0.01
+  split_level: "document"
+  random_seed: 42
+</code></pre><p>Why:</p><pre><code class="language-text">- 97% training gives maximum data to the model.
+- 2% validation gives a better signal during training.
+- 1% test is enough for final held-out evaluation.
+</code></pre><h2>17.4 Data Plan YAML</h2><p>Create:</p><pre><code class="language-text">slm_training/configs/data_plan.yaml
+</code></pre><pre><code class="language-yaml">data_plan:
+  source:
+    provider: "huggingface"
+    dataset_name: "ai4bharat/sangraha"
+    subset: "verified/hin"
+    split: "train"
+
+  download:
+    max_size_gb: 20
+    mode: "streaming"
+    stop_when_limit_reached: true
+    output_dir: "slm_training/data/raw"
+
+  cleaning:
+    text_field: "final_text"
+    remove_empty_text: true
+    min_text_length_chars: 20
+    max_text_length_chars: 20000
+    normalize_unicode: true
+    retain_devanagari_text: true
+
+  splitting:
+    train_ratio: 0.97
+    validation_ratio: 0.02
+    test_ratio: 0.01
+    random_seed: 42
+    split_level: "document"
+
+  output:
+    processed_dir: "slm_training/data/processed"
+    train_file: "train.parquet"
+    validation_file: "validation.parquet"
+    test_file: "test.parquet"
+    manifest_file: "data_manifest.json"
+</code></pre><h2>18. Training Design</h2><h2>18.1 Training Config YAML</h2><p>Create:</p><pre><code class="language-text">slm_training/configs/training_config.yaml
+</code></pre><pre><code class="language-yaml">training:
+  model_name: "hindi-slm-small-v001"
+  output_dir: "slm_training/artifacts/checkpoints/hindi-slm-small-v001"
+
+  dataset:
+    train_file: "slm_training/data/processed/train.parquet"
+    validation_file: "slm_training/data/processed/validation.parquet"
+    text_field: "final_text"
+
+  tokenizer:
+    path: "tokenizer_training/artifacts/tokenizer.json"
+    vocab_size: 32000
+    frozen: true
+
+  sequence:
+    max_length: 512
+    packing: true
+
+  optimization:
+    optimizer: "adamw"
+    learning_rate: 0.0003
+    weight_decay: 0.1
+    warmup_ratio: 0.03
+    lr_scheduler_type: "cosine"
+
+  batch:
+    per_device_train_batch_size: 2
+    per_device_eval_batch_size: 2
+    gradient_accumulation_steps: 16
+
+  runtime:
+    precision: "auto"
+    gradient_checkpointing: true
+    dataloader_num_workers: 2
+    seed: 42
+
+  checkpointing:
+    save_steps: 500
+    save_total_limit: 3
+    resume_from_checkpoint: true
+
+  evaluation:
+    eval_steps: 250
+    metric_for_best_model: "eval_loss"
+
+  logging:
+    logging_steps: 10
+    log_file: "slm_training/logs/metrics.jsonl"
+    tensorboard_dir: "slm_training/logs/tensorboard"
+</code></pre><h2>18.2 Live Training Graph</h2><p>The Training Agent should write metrics continuously to:</p><pre><code class="language-text">slm_training/logs/metrics.jsonl
+</code></pre><p>Example:</p><pre><code class="language-json">{"step": 10, "train_loss": 9.12, "learning_rate": 0.00005, "tokens_per_second": 320}
+{"step": 20, "train_loss": 8.94, "learning_rate": 0.00008, "tokens_per_second": 335}
+{"step": 250, "eval_loss": 7.81, "perplexity": 2463.7}
+</code></pre><p>A dashboard should read this file and show live graphs.</p><p>Recommended graphs:</p><pre><code class="language-text">1. Training loss by step
+2. Validation loss by step
+3. Perplexity by evaluation step
+4. Learning rate by step
+5. Tokens per second by step
+6. CPU/GPU memory usage by step
+</code></pre><p>Dashboard options:</p><pre><code class="language-text">Primary: TensorBoard
+Optional: Streamlit dashboard
+</code></pre><h2>19. Evaluation Design</h2><h2>19.1 Evaluation Categories</h2><pre><code class="language-yaml">evaluation_categories:
+  - "basic_hindi_completion"
+  - "grammar_continuation"
+  - "story_continuation"
+  - "factual_hindi_response"
+  - "devanagari_script_quality"
+  - "repetition_detection"
+  - "tokenizer_decode_quality"
+  - "held_out_test_perplexity"
+</code></pre><h2>19.2 Example Test Prompts</h2><pre><code class="language-yaml">test_prompts:
+  - category: "basic_hindi_completion"
+    prompt: "भारत की राजधानी"
+    expected_behavior: "Should complete in Hindi and likely mention दिल्ली or नई दिल्ली."
+
+  - category: "grammar_continuation"
+    prompt: "मैं आज स्कूल नहीं गया क्योंकि"
+    expected_behavior: "Should produce a grammatically plausible Hindi continuation."
+
+  - category: "story_continuation"
+    prompt: "एक छोटे से गाँव में एक किसान रहता था"
+    expected_behavior: "Should continue a simple Hindi story."
+
+  - category: "language_quality"
+    prompt: "हिंदी भाषा भारत में"
+    expected_behavior: "Should produce coherent Hindi text."
+
+  - category: "instruction_following"
+    prompt: "तीन वाक्यों में बारिश के बारे में लिखिए।"
+    expected_behavior: "Should produce around three Hindi sentences."
+</code></pre><h2>19.3 Automated Evaluation Checks</h2><pre><code class="language-yaml">automated_checks:
+  devanagari_ratio:
+    description: "Measures how much output is in Devanagari script."
+    target: "&gt;= 0.80"
+
+  repetition_score:
+    description: "Detects repeated phrases or token loops."
+    target: "&lt;= 0.15"
+
+  min_output_length:
+    description: "Detects very short or broken output."
+    target: "&gt;= 10 tokens"
+
+  max_output_length:
+    description: "Avoids uncontrolled long output."
+    target: "&lt;= configured max_new_tokens"
+
+  tokenizer_roundtrip:
+    description: "Checks whether encode/decode is stable."
+    target: "pass"
+
+  test_perplexity:
+    description: "Language modeling quality on held-out test set."
+    target: "Track improvement across versions"
+</code></pre><h2>20. Publishing Design</h2><h2>20.1 Hugging Face Output Format</h2><p>The final model should be published with this structure:</p><pre><code class="language-text">huggingface_repo/
+├── config.json
+├── generation_config.json
+├── model.safetensors
+├── tokenizer.json
+├── tokenizer_config.json
+├── special_tokens_map.json
+├── training_config.yaml
+├── model_recommendation.yaml
+├── evaluation_results.json
+├── README.md
+└── gguf/
+    ├── hindi-slm-small-v001-q4_k_m.gguf
+    └── hindi-slm-small-v001-q5_k_m.gguf
+</code></pre><h2>20.2 Export Config YAML</h2><p>Create:</p><pre><code class="language-text">slm_training/configs/export_config.yaml
+</code></pre><pre><code class="language-yaml">export:
+  model_name: "hindi-slm-small-v001"
+  hf_repo_id: "your-hf-username/hindi-slm-small-v001"
+
+  local_model_dir: "slm_training/artifacts/huggingface_model"
+  gguf_output_dir: "slm_training/artifacts/gguf"
+
+  include_files:
+    - "config.json"
+    - "generation_config.json"
+    - "model.safetensors"
+    - "tokenizer.json"
+    - "tokenizer_config.json"
+    - "special_tokens_map.json"
+    - "training_config.yaml"
+    - "model_recommendation.yaml"
+    - "evaluation_results.json"
+    - "README.md"
+
+  quantization:
+    enabled: true
+    formats:
+      - "q4_k_m"
+      - "q5_k_m"
+
+  target_edge_device:
+    name: "raspberry_pi_8gb"
+    preferred_format: "gguf"
+    preferred_quantization: "q4_k_m"
+</code></pre><h2>21. End-to-End Execution Flow</h2><h2>21.1 Step 1: Run Planner</h2><pre><code class="language-bash">python slm_training/run_planner.py
+</code></pre><p>Expected outputs:</p><pre><code class="language-text">system_profile.yaml
+tokenizer_profile.yaml
+model_recommendation.yaml
+model_planning_report.md
+slm_block_diagram.md
+</code></pre><h2>21.2 Step 2: Run Data Management</h2><pre><code class="language-bash">python slm_training/run_data_management.py
+</code></pre><p>Expected outputs:</p><pre><code class="language-text">train.parquet
+validation.parquet
+test.parquet
+data_manifest.json
+data_plan.yaml
+</code></pre><h2>21.3 Step 3: Run Training</h2><pre><code class="language-bash">python slm_training/run_training.py
+</code></pre><p>Expected outputs:</p><pre><code class="language-text">checkpoints/
+metrics.jsonl
+tensorboard logs
+training_report.md
+</code></pre><h2>21.4 Step 4: Run Live Dashboard</h2><pre><code class="language-bash">python slm_training/run_dashboard.py
+</code></pre><p>Or:</p><pre><code class="language-bash">tensorboard --logdir slm_training/logs/tensorboard
+</code></pre><h2>21.5 Step 5: Run Evaluation</h2><pre><code class="language-bash">python slm_training/run_evaluation.py
+</code></pre><p>Expected outputs:</p><pre><code class="language-text">evaluation_report.md
+evaluation_results.json
+</code></pre><h2>21.6 Step 6: Publish</h2><pre><code class="language-bash">python slm_training/run_publish.py
+</code></pre><p>Expected outputs:</p><pre><code class="language-text">Hugging Face model repo
+GGUF Q4_K_M model
+GGUF Q5_K_M model
+edge_deployment_report.md
+</code></pre><h2>22. Human Approval Gates</h2><p>Even though agents can automate planning, some steps should require approval.</p><pre><code class="language-yaml">approval_gates:
+  before_data_download:
+    required: true
+    reason: "Avoid accidental large dataset download."
+
+  before_training:
+    required: true
+    reason: "Training can consume significant compute."
+
+  before_huggingface_push:
+    required: true
+    reason: "Publishing makes artifacts public or shared."
+
+  before_overwriting_existing_model:
+    required: true
+    reason: "Avoid losing previous trained artifacts."
+</code></pre><h2>23. MVP Scope</h2><h2>23.1 In Scope</h2><pre><code class="language-text">- OpenAI mini based planning agents
+- System configuration extraction
+- Tokenizer analysis
+- SLM architecture recommendation
+- Block diagram generation
+- Model size and memory breakdown
+- YAML generation
+- 20GB Hindi data cap
+- Train/validation/test split
+- Local SLM training
+- Live training graph
+- Hindi evaluation prompts
+- Automated evaluation checks
+- Hugging Face publishing
+- GGUF export for Raspberry Pi
+</code></pre><h2>23.2 Out of Scope for MVP</h2><pre><code class="language-text">- Large model training above 300M parameters
+- Distributed training
+- Multi-GPU training
+- RLHF
+- DPO
+- Instruction tuning
+- Chat fine-tuning
+- Advanced safety alignment
+- Production API hosting
+- Full MLOps platform
+</code></pre><h2>24. Recommended MVP Model</h2><pre><code class="language-yaml">final_recommendation:
+  model_name: "hindi-slm-small-v001"
+  architecture: "decoder_only_transformer"
+  tokenizer: "Hindi Unigram 32k"
+  parameters: 39592448
+  parameter_size: "approximately 39.6M"
+  context_length: 512
+  layers: 8
+  hidden_size: 512
+  attention_heads: 8
+  key_value_heads: 4
+  ffn_size: 1376
+  fp32_size_gb: 0.147
+  fp16_size_gb: 0.074
+  q4_size_gb: 0.025
+  laptop_training: "feasible"
+  raspberry_pi_8gb_deployment: "feasible"
+</code></pre><h2>25. Final Recommendation</h2><p>Start with this version:</p><pre><code class="language-text">Hindi SLM v001
+- Decoder-only Transformer
+- Hindi Unigram tokenizer
+- 32k vocabulary
+- 8 layers
+- 512 hidden size
+- 1376 FFN size
+- 8 attention heads
+- 4 key/value heads
+- 512 context length
+- ~39.6M parameters
+- ~0.074 GB FP16 model
+- ~0.025 GB Q4 GGUF model
+- 20GB maximum Hindi corpus
+- Laptop-trainable
+- Raspberry Pi 8GB deployable
+</code></pre><p>Then move to v002 only after the complete pipeline works:</p><pre><code class="language-text">Hindi SLM v002
+- 12 layers
+- 768 hidden size
+- 2048 FFN size
+- 1024 context length
+- ~95M to 120M parameters
+- Better Hindi quality
+- Slower training
+- Still possible on Raspberry Pi after quantization
+</code></pre><p>The best approach is to first build a successful end-to-end SLM factory, not to chase model size immediately.</p><p>A working 39.6M parameter model with good data, proper tokenizer, clean training loop, evaluation, and edge export is much more valuable than an unfinished 300M parameter model.</p></body></html><!--EndFragment-->
+</body>
+</html>
